@@ -1,0 +1,754 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    endTimeCode = 1000000
+    metersPerUnit = 1
+    timeCodesPerSecond = 60
+    upAxis = "Z"
+)
+
+def Xform "World"
+{
+    over "bravo7" (
+        prepend apiSchemas = ["PhysicsArticulationRootAPI", "PhysxArticulationAPI"]
+        prepend references = @./assets/bravo7/bravo7_links.usd@
+    )
+    {
+        string isaac:namespace (
+            displayName = "Namespace"
+            doc = "Namespace of the prim in Isaac Sim"
+        )
+        bool physxArticulation:enabledSelfCollisions = 1
+        quatd xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0, 0, 1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+        over "base_link"
+        {
+            string isaac:nameOverride (
+                displayName = "Name Override"
+                doc = "Name override for prim lookup in base name search"
+            )
+            float3 physics:diagonalInertia = (0, 0, 0)
+
+            over "visuals" (
+                instanceable = false
+            )
+            {
+                over "base"
+                {
+                    over "node_STL_BINARY_"
+                    {
+                        over "mesh" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "PhysxConvexHullCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxConvexDecompositionCollisionAPI"]
+                        )
+                        {
+                            uniform token physics:approximation = "convexHull"
+                            bool physics:collisionEnabled = 1
+                            int physxConvexHullCollision:hullVertexLimit = 30
+                        }
+                    }
+                }
+            }
+        }
+
+        over "link76"
+        {
+            string isaac:nameOverride (
+                displayName = "Name Override"
+                doc = "Name override for prim lookup in base name search"
+            )
+            float3 physics:diagonalInertia = (0, 0, 0)
+
+            over "visuals" (
+                instanceable = false
+            )
+            {
+                over "link76"
+                {
+                    over "node_STL_BINARY_"
+                    {
+                        over "mesh" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "PhysxConvexHullCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxConvexDecompositionCollisionAPI"]
+                        )
+                        {
+                            uniform token physics:approximation = "convexHull"
+                            bool physics:collisionEnabled = 1
+                            int physxConvexHullCollision:hullVertexLimit = 30
+                        }
+                    }
+                }
+            }
+        }
+
+        over "link65"
+        {
+            string isaac:nameOverride (
+                displayName = "Name Override"
+                doc = "Name override for prim lookup in base name search"
+            )
+            float3 physics:diagonalInertia = (0, 0, 0)
+
+            over "visuals" (
+                instanceable = false
+            )
+            {
+                over "link65"
+                {
+                    over "node_STL_BINARY_"
+                    {
+                        over "mesh" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "PhysxConvexHullCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxConvexDecompositionCollisionAPI"]
+                        )
+                        {
+                            uniform token physics:approximation = "convexDecomposition"
+                            bool physics:collisionEnabled = 1
+                            int physxConvexHullCollision:hullVertexLimit = 30
+                        }
+                    }
+                }
+            }
+        }
+
+        over "link54"
+        {
+            string isaac:nameOverride (
+                displayName = "Name Override"
+                doc = "Name override for prim lookup in base name search"
+            )
+            float3 physics:diagonalInertia = (0, 0, 0)
+
+            over "visuals" (
+                instanceable = false
+            )
+            {
+                over "link54"
+                {
+                    over "node_STL_BINARY_"
+                    {
+                        over "mesh" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "PhysxConvexHullCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxConvexDecompositionCollisionAPI"]
+                        )
+                        {
+                            uniform token physics:approximation = "convexDecomposition"
+                            bool physics:collisionEnabled = 1
+                            int physxConvexHullCollision:hullVertexLimit = 30
+                        }
+                    }
+                }
+            }
+        }
+
+        over "link43"
+        {
+            float3 physics:diagonalInertia = (0, 0, 0)
+
+            over "visuals" (
+                instanceable = false
+            )
+            {
+                over "link43"
+                {
+                    over "node_STL_BINARY_"
+                    {
+                        over "mesh" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "PhysxConvexHullCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxConvexDecompositionCollisionAPI"]
+                        )
+                        {
+                            uniform token physics:approximation = "convexDecomposition"
+                            bool physics:collisionEnabled = 1
+                            int physxConvexHullCollision:hullVertexLimit = 30
+                        }
+                    }
+                }
+            }
+        }
+
+        over "link32"
+        {
+            string isaac:nameOverride (
+                displayName = "Name Override"
+                doc = "Name override for prim lookup in base name search"
+            )
+            float3 physics:diagonalInertia = (0, 0, 0)
+
+            over "visuals" (
+                instanceable = false
+            )
+            {
+                over "link32"
+                {
+                    over "node_STL_BINARY_"
+                    {
+                        over "mesh" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "PhysxConvexHullCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxConvexDecompositionCollisionAPI"]
+                        )
+                        {
+                            uniform token physics:approximation = "convexHull"
+                            bool physics:collisionEnabled = 1
+                            int physxConvexHullCollision:hullVertexLimit = 30
+                        }
+                    }
+                }
+            }
+        }
+
+        over "link21"
+        {
+            float3 physics:diagonalInertia = (0, 0, 0)
+
+            over "visuals" (
+                instanceable = false
+            )
+            {
+                over "link21"
+                {
+                    over "node_STL_BINARY_"
+                    {
+                        over "mesh" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "PhysxConvexHullCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxConvexDecompositionCollisionAPI", "PhysicsFilteredPairsAPI"]
+                        )
+                        {
+                            uniform token physics:approximation = "convexHull"
+                            bool physics:collisionEnabled = 1
+                            rel physics:filteredPairs = [
+                                </World/bravo7/jaw_outside/visuals/jaw_outside/node_STL_BINARY_/mesh>,
+                                </World/bravo7/jaw_inside/visuals/jaw_inside/node_STL_BINARY_/mesh>,
+                            ]
+                            int physxConvexHullCollision:hullVertexLimit = 30
+                        }
+                    }
+                }
+            }
+        }
+
+        over "jaw_outside"
+        {
+            string isaac:nameOverride (
+                displayName = "Name Override"
+                doc = "Name override for prim lookup in base name search"
+            )
+            float3 physics:diagonalInertia = (0, 0, 0)
+
+            over "visuals" (
+                instanceable = false
+            )
+            {
+                over "jaw_outside"
+                {
+                    over "node_STL_BINARY_"
+                    {
+                        over "mesh" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "PhysxConvexHullCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxConvexDecompositionCollisionAPI", "PhysxTriangleMeshCollisionAPI", "PhysxTriangleMeshSimplificationCollisionAPI", "PhysxSDFMeshCollisionAPI", "PhysxSphereFillCollisionAPI", "PhysicsFilteredPairsAPI"]
+                        )
+                        {
+                            uniform token physics:approximation = "convexDecomposition"
+                            bool physics:collisionEnabled = 1
+                            rel physics:filteredPairs = [
+                                </World/bravo7/jaw_inside/visuals/jaw_inside/node_STL_BINARY_/mesh>,
+                                </World/bravo7/link21/visuals/link21/node_STL_BINARY_/mesh>,
+                            ]
+                            int physxConvexDecompositionCollision:maxConvexHulls = 115
+                            float physxTriangleMeshSimplificationCollision:metric = 0.5
+                        }
+                    }
+                }
+            }
+        }
+
+        over "jaw_inside"
+        {
+            string isaac:nameOverride (
+                displayName = "Name Override"
+                doc = "Name override for prim lookup in base name search"
+            )
+            float3 physics:diagonalInertia = (0, 0, 0)
+
+            over "visuals" (
+                instanceable = false
+            )
+            {
+                over "jaw_inside"
+                {
+                    over "node_STL_BINARY_"
+                    {
+                        over "mesh" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxCollisionAPI", "PhysxConvexHullCollisionAPI", "PhysicsMeshCollisionAPI", "PhysxConvexDecompositionCollisionAPI", "PhysxTriangleMeshSimplificationCollisionAPI", "PhysicsFilteredPairsAPI"]
+                        )
+                        {
+                            uniform token physics:approximation = "convexDecomposition"
+                            bool physics:collisionEnabled = 1
+                            rel physics:filteredPairs = [
+                                </World/bravo7/jaw_outside/visuals/jaw_outside/node_STL_BINARY_/mesh>,
+                                </World/bravo7/link21/visuals/link21/node_STL_BINARY_/mesh>,
+                            ]
+                            float physxTriangleMeshSimplificationCollision:metric = 0.5
+                        }
+                    }
+                }
+            }
+        }
+
+        over "joints"
+        {
+            over "joint7" (
+                delete apiSchemas = ["PhysxDrivePerformanceEnvelopeAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 1000
+                float drive:angular:physics:maxForce = 60
+                float drive:angular:physics:stiffness = 10000
+                float drive:angular:physics:targetPosition = 0
+                string isaac:nameOverride (
+                    displayName = "Name Override"
+                    doc = "Name override for prim lookup in base name search"
+                )
+                float physics:lowerLimit = 0
+                float physics:upperLimit = 350
+                float physxJoint:jointFriction = 0
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "joint6" (
+                delete apiSchemas = ["PhysxDrivePerformanceEnvelopeAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 500
+                float drive:angular:physics:maxForce = 80
+                float drive:angular:physics:stiffness = 5000
+                float drive:angular:physics:targetPosition = 0
+                string isaac:nameOverride (
+                    displayName = "Name Override"
+                    doc = "Name override for prim lookup in base name search"
+                )
+                float physics:lowerLimit = 0
+                float physics:upperLimit = 180
+                float physxJoint:jointFriction = 0
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "joint5" (
+                delete apiSchemas = ["PhysxDrivePerformanceEnvelopeAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 500
+                float drive:angular:physics:maxForce = 60
+                float drive:angular:physics:stiffness = 5000
+                float drive:angular:physics:targetPosition = 0
+                string isaac:nameOverride (
+                    displayName = "Name Override"
+                    doc = "Name override for prim lookup in base name search"
+                )
+                float physics:lowerLimit = 0
+                float physics:upperLimit = 180
+                float physxJoint:jointFriction = 0
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "joint4" (
+                delete apiSchemas = ["PhysxDrivePerformanceEnvelopeAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 500
+                float drive:angular:physics:maxForce = 30
+                float drive:angular:physics:stiffness = 5000
+                float drive:angular:physics:targetPosition = 0
+                string isaac:nameOverride (
+                    displayName = "Name Override"
+                    doc = "Name override for prim lookup in base name search"
+                )
+                float physics:lowerLimit = 0
+                float physics:upperLimit = 350
+                float physxJoint:jointFriction = 0
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "joint3" (
+                delete apiSchemas = ["PhysxDrivePerformanceEnvelopeAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 500
+                float drive:angular:physics:maxForce = 30
+                float drive:angular:physics:stiffness = 5000
+                float drive:angular:physics:targetPosition = 0
+                string isaac:nameOverride (
+                    displayName = "Name Override"
+                    doc = "Name override for prim lookup in base name search"
+                )
+                float physics:lowerLimit = 0
+                float physics:upperLimit = 180
+                float physxJoint:jointFriction = 0
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "joint2" (
+                delete apiSchemas = ["PhysxDrivePerformanceEnvelopeAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 200
+                float drive:angular:physics:maxForce = 20
+                float drive:angular:physics:stiffness = 2000
+                float drive:angular:physics:targetPosition = 0
+                string isaac:nameOverride (
+                    displayName = "Name Override"
+                    doc = "Name override for prim lookup in base name search"
+                )
+                float physics:lowerLimit = 0
+                float physics:upperLimit = 360
+                float physxJoint:jointFriction = 0
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "joint1" (
+                delete apiSchemas = ["PhysxMimicJointAPI:rotZ", "PhysxDrivePerformanceEnvelopeAPI:angular"]
+                prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+            )
+            {
+                float drive:angular:physics:damping = 100
+                float drive:angular:physics:maxForce = 10
+                float drive:angular:physics:stiffness = 1000
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                string isaac:nameOverride (
+                    displayName = "Name Override"
+                    doc = "Name override for prim lookup in base name search"
+                )
+                float physics:lowerLimit = 0
+                float physics:upperLimit = 50
+                float physxJoint:jointFriction = 0
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "joint1_mimic" (
+                delete apiSchemas = ["PhysxMimicJointAPI:rotX", "PhysxDrivePerformanceEnvelopeAPI:angular", "PhysicsDriveAPI:angular"]
+                prepend apiSchemas = ["PhysxMimicJointAPI:rotZ"]
+            )
+            {
+                string isaac:nameOverride (
+                    displayName = "Name Override"
+                    doc = "Name override for prim lookup in base name search"
+                )
+                float physics:lowerLimit = -50
+                float physics:upperLimit = 0
+                float physxJoint:jointFriction = 0
+                float physxJoint:maxJointVelocity = 1000000
+                custom float physxMimicJoint:rotZ:dampingRatio = 1
+                float physxMimicJoint:rotZ:gearing = 1
+                custom float physxMimicJoint:rotZ:naturalFrequency = 200
+                float physxMimicJoint:rotZ:offset = 0
+                rel physxMimicJoint:rotZ:referenceJoint = </World/bravo7/joints/joint1>
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+        }
+
+        over "root_joint" (
+            delete apiSchemas = ["PhysicsArticulationRootAPI", "PhysxArticulationAPI"]
+        )
+        {
+        }
+    }
+
+    def Xform "GroundPlane"
+    {
+        quatf xformOp:orient = (1, 0, 0, 0)
+        float3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+        def Mesh "CollisionMesh"
+        {
+            uniform bool doubleSided = 0
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            normal3f[] normals = [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)]
+            point3f[] points = [(-25, -25, 0), (25, -25, 0), (25, 25, 0), (-25, 25, 0)]
+            color3f[] primvars:displayColor = [(0.5, 0.5, 0.5)]
+            texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+                interpolation = "varying"
+            )
+            token visibility = "inherited"
+        }
+
+        def Plane "CollisionPlane" (
+            prepend apiSchemas = ["PhysicsCollisionAPI"]
+        )
+        {
+            uniform token axis = "Z"
+            uniform token purpose = "guide"
+            token visibility = "inherited"
+        }
+    }
+
+    def Cylinder "Pedestal" (
+        prepend apiSchemas = ["PhysicsCollisionAPI"]
+    )
+    {
+        uniform token axis = "Z"
+        double height = 1
+        color3f[] primvars:displayColor = [(0.3, 0.3, 0.3)]
+        double radius = 0.06
+        double3 xformOp:translate = (0, 0, 0.5)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Room" (
+        prepend references = @./assets/environments/Isaac/Environments/Simple_Room/simple_room.usd@
+    )
+    {
+        double3 xformOp:translate = (0, -2.2, 0.77)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        over "table_low_327" (
+            active = false
+        )
+        {
+        }
+    }
+
+    def Cube "Table" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Looks/Table>
+        double size = 1
+        float3 xformOp:scale = (0.7, 1.4, 0.75)
+        double3 xformOp:translate = (0.5, 0, 0.375)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def "Looks"
+    {
+        def Material "Table"
+        {
+            token outputs:surface.connect = </World/Looks/Table/Shader.outputs:surface>
+
+            def Shader "Shader"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.45, 0.33, 0.22)
+                float inputs:roughness = 0.6
+                token outputs:surface
+            }
+        }
+    }
+}
+
+def Xform "Environment"
+{
+    quatd xformOp:orient = (1, 0, 0, 0)
+    double3 xformOp:scale = (1, 1, 1)
+    double3 xformOp:translate = (0, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+    def DistantLight "defaultLight" (
+        prepend apiSchemas = ["ShapingAPI"]
+    )
+    {
+        float inputs:angle = 1
+        float inputs:intensity = 3000
+        float inputs:shaping:cone:angle = 180
+        float inputs:shaping:cone:softness
+        float inputs:shaping:focus
+        color3f inputs:shaping:focusTint
+        asset inputs:shaping:ies:file
+        quatd xformOp:orient = (0.6532814824381883, 0.2705980500730985, 0.27059805007309845, 0.6532814824381882)
+        double3 xformOp:scale = (1, 1, 1)
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+}
+
+def PhysicsScene "physicsScene" (
+    prepend apiSchemas = ["PhysxSceneAPI"]
+)
+{
+}
+
+def Scope "Graphs"
+{
+    def OmniGraph "Position_Controller"
+    {
+        token evaluationMode = "Automatic"
+        token evaluator:type = "execution"
+        token fabricCacheBacking = "StageWithoutHistory"
+        int2 fileFormatVersion = (1, 9)
+        token pipelineStage = "pipelineStageSimulation"
+
+        def OmniGraphNode "OnPlaybackTick" (
+            prepend apiSchemas = ["NodeGraphNodeAPI"]
+        )
+        {
+            token node:type = "omni.graph.action.OnPlaybackTick"
+            int node:typeVersion = 2
+            custom double outputs:deltaSeconds
+            custom double outputs:frame
+            custom uint outputs:tick (
+                customData = {
+                    bool isExecution = 1
+                }
+            )
+            custom double outputs:time
+            uniform float2 ui:nodegraph:node:pos = (-1217.7402, -39.587692)
+        }
+
+        def OmniGraphNode "ArticulationController" (
+            prepend apiSchemas = ["NodeGraphNodeAPI"]
+        )
+        {
+            custom double[] inputs:effortCommand
+            prepend double[] inputs:effortCommand.connect = </Graphs/Position_Controller/ros2_subscribe_joint_state.outputs:effortCommand>
+            custom uint inputs:execIn (
+                customData = {
+                    bool isExecution = 1
+                }
+            )
+            prepend uint inputs:execIn.connect = </Graphs/Position_Controller/OnPlaybackTick.outputs:tick>
+            custom int[] inputs:jointIndices
+            custom token[] inputs:jointNames
+            token[] inputs:jointNames.connect = </Graphs/Position_Controller/ros2_subscribe_joint_state.outputs:jointNames>
+            custom double[] inputs:positionCommand
+            double[] inputs:positionCommand.connect = </Graphs/Position_Controller/ros2_subscribe_joint_state.outputs:positionCommand>
+            custom string inputs:robotPath = "/World/bravo7"
+            custom rel inputs:targetPrim = </World/bravo7> (
+                customData = {
+                    dictionary omni = {
+                        dictionary graph = {
+                            string relType = "target"
+                        }
+                    }
+                }
+            )
+            custom double[] inputs:velocityCommand
+            prepend double[] inputs:velocityCommand.connect = </Graphs/Position_Controller/ros2_subscribe_joint_state.outputs:velocityCommand>
+            token node:type = "isaacsim.core.nodes.IsaacArticulationController"
+            int node:typeVersion = 1
+            uniform float2 ui:nodegraph:node:pos = (-167.46898, -270.53564)
+        }
+
+        def OmniGraphNode "ros2_context" (
+            prepend apiSchemas = ["NodeGraphNodeAPI"]
+        )
+        {
+            custom uchar inputs:domain_id
+            custom bool inputs:useDomainIDEnvVar
+            token node:type = "isaacsim.ros2.bridge.ROS2Context"
+            int node:typeVersion = 2
+            custom uint64 outputs:context
+            uniform token ui:nodegraph:node:expansionState = "open"
+            uniform float2 ui:nodegraph:node:pos = (-1217.5537, 152.36018)
+        }
+
+        def OmniGraphNode "ros2_subscribe_joint_state" (
+            prepend apiSchemas = ["NodeGraphNodeAPI"]
+        )
+        {
+            custom uint64 inputs:context
+            prepend uint64 inputs:context.connect = </Graphs/Position_Controller/ros2_context.outputs:context>
+            custom uint inputs:execIn (
+                customData = {
+                    bool isExecution = 1
+                }
+            )
+            prepend uint inputs:execIn.connect = </Graphs/Position_Controller/OnPlaybackTick.outputs:tick>
+            custom string inputs:nodeNamespace
+            custom string inputs:qosProfile
+            custom uint64 inputs:queueSize
+            custom string inputs:topicName = "course/bravo7/joint_commands"
+            token node:type = "isaacsim.ros2.bridge.ROS2SubscribeJointState"
+            int node:typeVersion = 2
+            custom double[] outputs:effortCommand
+            custom uint outputs:execOut (
+                customData = {
+                    bool isExecution = 1
+                }
+            )
+            custom token[] outputs:jointNames
+            custom double[] outputs:positionCommand
+            custom double outputs:timeStamp
+            custom double[] outputs:velocityCommand
+            uniform token ui:nodegraph:node:expansionState = "open"
+            uniform float2 ui:nodegraph:node:pos = (-596.8302, -289.15735)
+        }
+
+        def OmniGraphNode "ros2_publish_joint_state" (
+            prepend apiSchemas = ["NodeGraphNodeAPI"]
+        )
+        {
+            custom uint64 inputs:context
+            prepend uint64 inputs:context.connect = </Graphs/Position_Controller/ros2_context.outputs:context>
+            custom uint inputs:execIn (
+                customData = {
+                    bool isExecution = 1
+                }
+            )
+            prepend uint inputs:execIn.connect = </Graphs/Position_Controller/OnPlaybackTick.outputs:tick>
+            custom string inputs:nodeNamespace
+            custom string inputs:qosProfile
+            custom uint64 inputs:queueSize
+            custom rel inputs:targetPrim = </World/bravo7> (
+                customData = {
+                    dictionary omni = {
+                        dictionary graph = {
+                            string relType = "target"
+                        }
+                    }
+                }
+            )
+            custom double inputs:timeStamp
+            prepend double inputs:timeStamp.connect = </Graphs/Position_Controller/isaac_read_simulation_time.outputs:simulationTime>
+            custom string inputs:topicName = "course/bravo7/joint_states"
+            token node:type = "isaacsim.ros2.bridge.ROS2PublishJointState"
+            int node:typeVersion = 1
+            uniform token ui:nodegraph:node:expansionState = "open"
+            uniform float2 ui:nodegraph:node:pos = (-234.15506, 104.67563)
+        }
+
+        def OmniGraphNode "isaac_read_simulation_time" (
+            prepend apiSchemas = ["NodeGraphNodeAPI"]
+        )
+        {
+            custom uint64 inputs:referenceTimeDenominator
+            custom int64 inputs:referenceTimeNumerator
+            custom bool inputs:resetOnStop
+            token node:type = "isaacsim.core.nodes.IsaacReadSimulationTime"
+            int node:typeVersion = 1
+            custom double outputs:simulationTime
+            uniform token ui:nodegraph:node:expansionState = "open"
+            uniform float2 ui:nodegraph:node:pos = (-1213.1781, 359.7539)
+        }
+
+        def OmniGraphNode "ros2_publish_clock" (
+            prepend apiSchemas = ["NodeGraphNodeAPI"]
+        )
+        {
+            custom uint64 inputs:context
+            prepend uint64 inputs:context.connect = </Graphs/Position_Controller/ros2_context.outputs:context>
+            custom uint inputs:execIn (
+                customData = {
+                    bool isExecution = 1
+                }
+            )
+            prepend uint inputs:execIn.connect = </Graphs/Position_Controller/OnPlaybackTick.outputs:tick>
+            custom string inputs:nodeNamespace
+            custom string inputs:qosProfile
+            custom uint64 inputs:queueSize
+            custom double inputs:timeStamp
+            prepend double inputs:timeStamp.connect = </Graphs/Position_Controller/isaac_read_simulation_time.outputs:simulationTime>
+            custom string inputs:topicName
+            token node:type = "isaacsim.ros2.bridge.ROS2PublishClock"
+            int node:typeVersion = 1
+            uniform token ui:nodegraph:node:expansionState = "open"
+            uniform float2 ui:nodegraph:node:pos = (-229.09508, 363.76654)
+        }
+    }
+}
+

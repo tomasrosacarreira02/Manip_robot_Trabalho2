@@ -1,0 +1,1226 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------
+% Packages
+% ---------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}       % figures (also inserts single pages of a PDF)
+\usepackage{subcaption}     % side-by-side figures
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}       % nicer tables
+\usepackage{siunitx}        % units: \SI{0.7}{m}
+\usepackage{listings}       % code (Python)
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries\color{blue!60!black},
+  commentstyle=\itshape\color{gray},
+  numbers=left, numberstyle=\tiny, frame=single,
+  breaklines=true, columns=fullflexible
+}
+
+\title{Robotic Manipulators 2026/2027 \\ Practical Assignment 2 -- Reach Bravo 7 Manipulator}
+\author{Tomás Carreira}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+% ===============================================================
+\section{Introduction}
+\label{sec:intro}
+% ===============================================================
+
+This report addresses Practical Assignment~2 of Robotic Manipulators, whose goal is to control the
+manipulator used in the AEROSUB project, at the MOTUS department of INESC TEC. The manipulator used is the Reach Bravo~7 from
+Reach Robotics\footnote{\url{https://reachrobotics.com/products/reach-bravo/reach-bravo-7}}, an
+electric manipulator for underwater operations. The Bravo~7 technically has 7~DoF (six revolute joints,
+which position and orient the end effector, and a gripper that opens and closes); however, for
+simplification, it can be treated as a 6-DoF arm with an additional closing function. The work is carried out in simulation, in Isaac Sim
+(Figure~\ref{fig:bravo7_isaac}), since the real manipulator (Figure~\ref{fig:bravo7_real}) is not yet
+fully operational and could not be used for tests.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/bravo7_isaac.png}
+    \caption{Simulated manipulator (Isaac Sim).}
+    \label{fig:bravo7_isaac}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/EiH_1.png}
+    \caption{Real manipulator.}
+    \label{fig:bravo7_real}
+  \end{subfigure}
+  \caption{Reach Bravo~7 manipulator.}
+  \label{fig:bravo7}
+\end{figure}
+
+The following topics are covered: the forward kinematics using the Denavit-Hartenberg convention
+(Section~\ref{sec:fk}), the geometric Jacobian (Section~\ref{sec:jacobian}), the inverse kinematics
+(Section~\ref{sec:ik}), straight-line and circular-arc trajectories (Section~\ref{sec:trajectories}) and,
+combining all of them, a pick-and-place task (Section~\ref{sec:pick_place}).
+
+All methods were implemented in Python. The communication with the simulated arm, used to send the
+joint commands and read the joint states, is done through ROS~2, as it will be with the real manipulator.
+
+With this work, the manipulator becomes controllable and ready to grasp objects, an essential capability
+for the operation and maintenance of offshore infrastructures.
+
+
+\subsection{Gripper and Tool Centre Point}
+\label{sec:gripper_tcp}
+
+The Bravo~7 used in this work is equipped with an angular gripper, in which each finger rotates about its
+own pivot, so the jaws open and close in a V shape (Figure~\ref{fig:gripper_tcp}), instead of the parallel
+motion of most industrial grippers. Both fingers are driven by a single actuator, which is the seventh
+degree of freedom of the arm. In the real gripper this actuator is a linear push rod that rotates both
+fingers through a linkage, while in the simulator it is modelled as a revolute joint on one finger, with
+the other finger following it. Since opening or closing the gripper does not change the position or
+orientation of the tool, this joint is not considered in the kinematic analysis
+(Sections~\ref{sec:fk} to~\ref{sec:ik}) and is only used in the pick-and-place task
+(Section~\ref{sec:pick_place}).
+
+The point controlled by the kinematics, the Tool Centre Point (TCP), was defined as the point where the
+two fingertips meet when the gripper is fully closed. Since each finger is \SI{136}{mm} long from its pivot
+to its tip, the TCP lies \SI{136}{mm} ahead of the finger pivots, along the approach direction of the
+gripper. The gripper has a
+maximum opening of \SI{210}{mm}, which limits the size of the objects that can be grasped.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\textwidth]{figures/gripper_tcp_definition.png}
+  \caption{Gripper of the Bravo~7 and definition of the TCP, at the point where the fingertips meet when
+  the gripper is fully closed.}
+  \label{fig:gripper_tcp}
+\end{figure}
+
+Attached to the TCP is the tool frame, defined following the usual convention for grippers: its $z$ axis
+points along the approach direction, its $y$ axis along the direction in which the fingers open, and its
+$x$ axis completes the right-handed frame. This frame is the last frame of the kinematic chain
+(Section~\ref{sec:fk}), and its pose is the one computed by the forward kinematics and imposed by the
+inverse kinematics. The simulator uses a tool frame with the same origin and approach axis but with its
+$x$ axis along the finger opening, that is, rotated by $-90^\circ$ about the approach axis; this constant
+rotation is applied whenever poses are exchanged with the simulator.
+
+
+
+% ===============================================================
+\section{Forward Kinematics}
+\label{sec:fk}
+% ===============================================================
+
+For the SCARA of Assignment~1, I obtained the forward kinematics geometrically, by projecting the links
+onto the top and lateral views. For the Bravo~7 this approach is impractical, since its six joint axes have
+different directions and do not intersect. The forward kinematics is therefore obtained with the classic
+Denavit-Hartenberg (DH) convention. Section~\ref{sec:dh_frames} presents the kinematic structure and the
+DH frames, Section~\ref{sec:fk_matrices} the DH parameters and transformation matrices, and
+Section~\ref{sec:fk_validation} the validation.
+
+
+\subsection{Kinematic Structure and DH Frames}
+\label{sec:dh_frames}
+
+Figure~\ref{fig:bravo7_schematic} shows the kinematic structure of the Bravo~7 at the zero configuration,
+where the arm is stretched upwards. The joints are numbered from the base, $J_1$ to $J_6$, and link~$i$
+connects joint $J_i$ to joint $J_{i+1}$, link~0 being the base and link~6 the gripper. At the zero
+configuration, the rotation axes of $J_1$, $J_4$ and $J_6$ are vertical and those of $J_2$, $J_3$ and $J_5$ are
+horizontal. The simulator numbers the joints in the opposite order (Table~\ref{tab:joints}).
+
+The joint variable $q_i$ is the angle of joint $J_i$ as defined in the simulator, that is, the value
+commanded and read through ROS~2. It is measured from the zero configuration, where $q = 0$, and its
+limits are given in Table~\ref{tab:joints}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[height=0.7\textheight]{figures/bravo7_schematic.pdf}
+  \caption{Kinematic structure of the Bravo~7 at the zero configuration ($q = 0$), with its links, joints
+  and DH frames (not to scale). Offsets below \SI{3}{mm} are not drawn.}
+  \label{fig:bravo7_schematic}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Joints of the Bravo~7, their names in the simulator and the limits of $q_i$.}
+  \label{tab:joints}
+  \begin{tabular}{llll}
+    \toprule
+    Joint & Simulator name & Rotation axis at $q = 0$ & Limits \\
+    \midrule
+    $J_1$   & joint7 & vertical   & $[0^\circ,\ 350^\circ]$ \\
+    $J_2$   & joint6 & horizontal & $[0^\circ,\ 180^\circ]$ \\
+    $J_3$   & joint5 & horizontal & $[0^\circ,\ 180^\circ]$ \\
+    $J_4$   & joint4 & vertical   & $[0^\circ,\ 350^\circ]$ \\
+    $J_5$   & joint3 & horizontal & $[0^\circ,\ 180^\circ]$ \\
+    $J_6$   & joint2 & vertical   & $[0^\circ,\ 360^\circ]$ \\
+    gripper & joint1 & --         & $[0^\circ,\ 50^\circ]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The frames follow the classic DH convention. The axis $z_{i-1}$ lies on the rotation axis of joint $J_i$, $x_i$ lies
+on the common normal from $z_{i-1}$ to $z_i$, the origin $o_i$ is the intersection of this normal with
+$z_i$, and $y_i$ completes the right-handed frame. When $z_{i-1}$ and $z_i$ are parallel, the common normal
+is not unique and is chosen through $o_{i-1}$, so that $d_i = 0$. The frames do not need to lie inside the
+links, only to move rigidly with them. Table~\ref{tab:dh_frames} summarises the placement of each frame.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Placement of the DH frames of the Bravo~7 at the zero configuration. No two consecutive joint
+  axes intersect.}
+  \label{tab:dh_frames}
+  \small
+  \begin{tabular}{clll}
+    \toprule
+    Frame & $z_{i-1}$ and $z_i$ & Origin $o_i$ & Direction of $x_i$ \\
+    \midrule
+    0 & --                            & on $z_0$, at the base            & $x$ of the simulator base \\
+    1 & perpendicular & on $z_1$, at the height of $J_2$ & $z_0 \to z_1$ \\
+    2 & parallel                      & on $z_2$, with $d_2 = 0$         & $z_1 \to z_2$ \\
+    3 & perpendicular & on $z_3$, at the height of $J_3$ & $z_2 \to z_3$ \\
+    4 & perpendicular & on $z_4$, at the height of $J_5$ & $z_3 \to z_4$ \\
+    5 & perpendicular & on $z_5$, at the height of $J_5$ & $z_4 \to z_5$ \\
+    6 & parallel                      & at the TCP                       & $z_5 \to z_6$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Two elements are not imposed by the convention. Since only $z_0$ is fixed, $x_0$ was chosen along the $x$
+axis of the simulator base frame, so that the forward kinematics is expressed in that frame. Frame~6 was
+placed at the TCP with $z_6$ along the approach direction. Its axis $x_6$, the common normal from $z_5$ to
+$z_6$, is perpendicular to the finger opening, which is therefore along $y_6$
+(Section~\ref{sec:gripper_tcp}).
+
+The distance $d_6$ from $o_5$ to the TCP is the sum of three parts, shown in
+Figure~\ref{fig:bravo7_schematic}: $d_{6,1} = \SI{80.6}{mm}$ from $o_5$ to $J_6$,
+$d_{6,2} = \SI{127.0}{mm}$ from $J_6$ to the finger pivots and $d_{6,3} = \SI{136.0}{mm}$, the finger length.
+
+Four deviations of the geometry are below \SI{3}{mm} and are not visible in
+Figure~\ref{fig:bravo7_schematic}:
+\begin{itemize}
+  \item $z_2$ is \SI{5.2}{mm} closer to $z_0$ than $z_1$, so $x_2$ is tilted
+  $1.03^\circ$ from the vertical;
+  \item $x_3$ crosses $z_2$ not at $o_2$ but \SI{2.05}{mm} from it, due to a lateral offset of the hardware,
+  hence $d_3 = \SI{-2.05}{mm}$. Likewise, $x_5$ crosses $z_4$ \SI{0.45}{mm} from $o_4$, hence
+  $d_5 = \SI{-0.45}{mm}$;
+  \item $z_3$ and $z_5$ are parallel but not coincident, so $a_4$ and $a_5$ differ by \SI{0.1}{mm};
+  \item $z_5$ and $z_6$ are parallel but \SI{0.144}{mm} apart, hence $a_6 = \SI{0.144}{mm}$.
+\end{itemize}
+
+
+\subsection{DH Parameters and Transformation Matrices}
+\label{sec:fk_matrices}
+
+Each frame $i$ is related to frame $i-1$ by four parameters:
+\begin{itemize}
+  \item $a_i$, the link length: distance from $z_{i-1}$ to $o_i$, measured along $x_i$;
+  \item $\alpha_i$, the link twist: angle from $z_{i-1}$ to $z_i$, measured about $x_i$;
+  \item $d_i$, the link offset: distance from $o_{i-1}$ to $x_i$, measured along $z_{i-1}$;
+  \item $\theta_i$, the joint angle: angle from $x_{i-1}$ to $x_i$, measured about $z_{i-1}$.
+\end{itemize}
+
+
+The DH angle $\theta_i$ is zero when $x_{i-1}$ and $x_i$ are aligned, which does not coincide with
+$q_i = 0$. The two angles differ by a constant $\delta_i$, the angle from $x_{i-1}$ to $x_i$ at the zero
+configuration:
+\begin{equation}
+  \theta_i = \delta_i + q_i .
+  \label{eq:theta_offset}
+\end{equation}
+For example, $x_0$ and $x_1$ are perpendicular at $q = 0$ (Figure~\ref{fig:bravo7_schematic}), so
+$\delta_1 = 90^\circ$, and $q_1 = 30^\circ$ corresponds to $\theta_1 = 120^\circ$. Table~\ref{tab:dh_params}
+lists the DH parameters, with $\theta_i$ written as in Equation~\eqref{eq:theta_offset}. The values of
+$\delta_2$ and $\delta_3$ differ from $-90^\circ$ by the tilt of $x_2$ (Section~\ref{sec:dh_frames}), and
+$\delta_4 = \delta_5 = 180^\circ$ because $x_3$, $x_4$ and $x_5$ alternate in direction.
+
+\begin{table}[htbp]
+  \centering
+  \caption{DH parameters of the Bravo~7.}
+  \label{tab:dh_params}
+  \begin{tabular}{crrrl}
+    \toprule
+    $i$ & $a_i$ (mm) & $\alpha_i$ & $d_i$ (mm) & $\theta_i = \delta_i + q_i$ \\
+    \midrule
+    1 & 46.0  & $-90^\circ$ & 142.7   & $90^\circ + q_1$ \\
+    2 & 289.6 & $0^\circ$   & 0       & $-91.03^\circ + q_2$ \\
+    3 & 40.8  & $-90^\circ$ & $-2.05$ & $-88.97^\circ + q_3$ \\
+    4 & 40.8  & $-90^\circ$ & 199.7   & $180^\circ + q_4$ \\
+    5 & 40.7  & $-90^\circ$ & $-0.45$ & $180^\circ + q_5$ \\
+    6 & 0.144 & $0^\circ$   & 343.6   & $q_6$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Each row of Table~\ref{tab:dh_params} defines the homogeneous transformation from frame $i$ to frame $i-1$:
+\begin{equation}
+  \begin{aligned}
+  A_i &= \mathrm{Rot}_{z}(\theta_i)\,\mathrm{Trans}_{z}(d_i)\,\mathrm{Trans}_{x}(a_i)\,\mathrm{Rot}_{x}(\alpha_i) \\
+      &= \begin{bmatrix}
+    \cos\theta_i & -\sin\theta_i\cos\alpha_i & \sin\theta_i\sin\alpha_i  & a_i\cos\theta_i \\
+    \sin\theta_i & \cos\theta_i\cos\alpha_i  & -\cos\theta_i\sin\alpha_i & a_i\sin\theta_i \\
+    0            & \sin\alpha_i              & \cos\alpha_i              & d_i \\
+    0            & 0                         & 0                         & 1
+  \end{bmatrix}.
+  \end{aligned}
+  \label{eq:dh_matrix}
+\end{equation}
+Each $A_i$ is obtained by substituting row $i$ of Table~\ref{tab:dh_params} into
+Equation~\eqref{eq:dh_matrix}, and the pose of the tool frame in frame~0 is the product of the six matrices:
+\begin{equation}
+  T_6^0(q) = A_1 A_2 A_3 A_4 A_5 A_6 = \begin{bmatrix} R & p \\ 0 & 1 \end{bmatrix},
+  \label{eq:fk}
+\end{equation}
+where $p$ is the position of the TCP and $R$ the orientation of the tool, with the finger opening along
+$y_6$, both expressed in the simulator base frame.
+
+
+\subsection{Validation}
+\label{sec:fk_validation}
+
+
+% ===============================================================
+\section{Jacobian}
+\label{sec:jacobian}
+% ===============================================================
+
+
+\subsection{Geometric Jacobian}
+\label{sec:geometric_jacobian}
+
+The geometric Jacobian $\mathbf{J}(q) \in \mathbb{R}^{6\times6}$ relates the joint velocities to the linear
+velocity $v^0$ and the angular velocity $\omega^0$ of the tool frame, both expressed in frame~0:
+\begin{equation}
+  \begin{bmatrix} v^0 \\ \omega^0 \end{bmatrix} = \mathbf{J}(q)\,\dot q,
+  \qquad
+  \mathbf{J} = \begin{bmatrix} \mathbf{j}_1 & \mathbf{j}_2 & \cdots & \mathbf{j}_6 \end{bmatrix}.
+  \label{eq:jac_def}
+\end{equation}
+Column $\mathbf{j}_i$ is the contribution of joint $J_i$ and depends on its type:
+\begin{equation}
+  \mathbf{j}_i =
+  \begin{cases}
+    \begin{bmatrix} z_{i-1}^0 \times \left(o_6^0 - o_{i-1}^0\right) \\ z_{i-1}^0 \end{bmatrix} & \text{revolute joint,}\\[12pt]
+    \begin{bmatrix} z_{i-1}^0 \\ 0 \end{bmatrix} & \text{prismatic joint,}
+  \end{cases}
+  \label{eq:jac_col}
+\end{equation}
+
+All six joints of the Bravo~7 are revolute, so only the first case is used.
+Both $z_{i-1}^0$ (unit vector along the axis of joint $i$) and $o_{i-1}^0$ (position of the origin of frame $i-1$, which lies
+        on the axis of joint) are read from the transformation of frame $i-1$ (Section~\ref{sec:fk_matrices}):
+\begin{equation}
+  T_{i-1}^0 = A_1 \cdots A_{i-1} =
+  \begin{bmatrix} R_{i-1}^0 & o_{i-1}^0 \\ 0 & 1 \end{bmatrix} =
+  \begin{bmatrix} x_{i-1}^0 & y_{i-1}^0 & z_{i-1}^0 & o_{i-1}^0 \\ 0 & 0 & 0 & 1 \end{bmatrix},
+  \qquad T_0^0 = I_4 ,
+  \label{eq:jac_frames}
+\end{equation}
+that is, $z_{i-1}^0$ is the third column and $o_{i-1}^0$ the fourth column of $T_{i-1}^0$ (excluding always the last row).
+Since $\theta_i = \delta_i + q_i$ with $\delta_i$ constant, $\partial\theta_i/\partial q_i = 1$ and, by the
+chain rule, the Jacobian with respect to $q$ equals the Jacobian with respect to $\theta$.
+
+Written out symbolically for six joints, the columns would be very long expressions, and they are not
+computed that way. The implementation follows the procedure for each configuration $q$: it computes
+$T_0^0(q), \dots, T_6^0(q)$ with the forward kinematics, reads $z_{i-1}^0$ and $o_{i-1}^0$ from their third
+and fourth columns and applies Equation~\eqref{eq:jac_col}. The procedure is illustrated below at the zero
+configuration, $q = 0$, with the matrices obtained in the same way. Positions are in mm.
+The TCP position $o_6^0$ is the fourth column of
+\begin{equation}
+  T_6^0(0) = \begin{bmatrix} 0 & 1 & 0 & 2.50 \\ -1 & 0 & 0 & -0.06 \\ 0 & 0 & 1 & 975.55 \\ 0 & 0 & 0 & 1 \end{bmatrix}.
+\end{equation}
+
+
+\medskip
+\noindent\textbf{Joint $J_1$:} $T_0^0 = I_4$, so $z_0^0 = [0\ 0\ 1]^T$ and $o_0^0 = [0\ 0\ 0]^T$;
+\begin{align}
+  z_0^0 \times (o_6^0 - o_0^0) &= \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix} \times \begin{bmatrix} 2.50 \\ -0.06 \\ 975.55 \end{bmatrix} = \begin{bmatrix} 0.06 \\ 2.50 \\ 0 \end{bmatrix}, \\
+  \mathbf{j}_1 &= \begin{bmatrix} z_0^0 \times (o_6^0 - o_0^0) \\ z_0^0 \end{bmatrix} = \begin{bmatrix} 0.06 & 2.50 & 0 & 0 & 0 & 1 \end{bmatrix}^T .
+\end{align}
+
+\noindent\textbf{Joint $J_2$:}
+\begin{equation}
+  T_1^0(0) = A_1 = \begin{bmatrix} 0 & 0 & -1 & 0 \\ 1 & 0 & 0 & 46.00 \\ 0 & -1 & 0 & 142.70 \\ 0 & 0 & 0 & 1 \end{bmatrix},
+\end{equation}
+so $z_1^0 = [-1\ 0\ 0]^T$ and $o_1^0 = [0\ \ 46.00\ \ 142.70]^T$;
+\begin{align}
+  z_1^0 \times (o_6^0 - o_1^0) &= \begin{bmatrix} -1 \\ 0 \\ 0 \end{bmatrix} \times \begin{bmatrix} 2.50 \\ -46.06 \\ 832.85 \end{bmatrix} = \begin{bmatrix} 0 \\ 832.85 \\ 46.06 \end{bmatrix}, \\
+  \mathbf{j}_2 &= \begin{bmatrix} z_1^0 \times (o_6^0 - o_1^0) \\ z_1^0 \end{bmatrix} = \begin{bmatrix} 0 & 832.85 & 46.06 & -1 & 0 & 0 \end{bmatrix}^T .
+\end{align}
+
+\noindent\textbf{Joint $J_3$:}
+\begin{equation}
+  T_2^0(0) = A_1 A_2 = \begin{bmatrix} 0 & 0 & -1 & 0 \\ -0.0180 & 0.9998 & 0 & 40.79 \\ 0.9998 & 0.0180 & 0 & 432.25 \\ 0 & 0 & 0 & 1 \end{bmatrix},
+\end{equation}
+where $0.9998$ and $0.0180$ are the cosine and sine of the $1.03^\circ$ tilt of $x_2$
+(Section~\ref{sec:dh_frames}). So $z_2^0 = [-1\ 0\ 0]^T$ and $o_2^0 = [0\ \ 40.79\ \ 432.25]^T$;
+\begin{align}
+  z_2^0 \times (o_6^0 - o_2^0) &= \begin{bmatrix} -1 \\ 0 \\ 0 \end{bmatrix} \times \begin{bmatrix} 2.50 \\ -40.85 \\ 543.30 \end{bmatrix} = \begin{bmatrix} 0 \\ 543.30 \\ 40.85 \end{bmatrix}, \\
+  \mathbf{j}_3 &= \begin{bmatrix} z_2^0 \times (o_6^0 - o_2^0) \\ z_2^0 \end{bmatrix} = \begin{bmatrix} 0 & 543.30 & 40.85 & -1 & 0 & 0 \end{bmatrix}^T .
+\end{align}
+
+\noindent\textbf{Joint $J_4$:}
+\begin{equation}
+  T_3^0(0) = A_1 A_2 A_3 = \begin{bmatrix} 0 & 1 & 0 & 2.05 \\ -1 & 0 & 0 & -0.01 \\ 0 & 0 & 1 & 432.25 \\ 0 & 0 & 0 & 1 \end{bmatrix},
+\end{equation}
+so $z_3^0 = [0\ 0\ 1]^T$ and $o_3^0 = [2.05\ \ -0.01\ \ 432.25]^T$;
+\begin{align}
+  z_3^0 \times (o_6^0 - o_3^0) &= \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix} \times \begin{bmatrix} 0.45 \\ -0.05 \\ 543.30 \end{bmatrix} = \begin{bmatrix} 0.05 \\ 0.45 \\ 0 \end{bmatrix}, \\
+  \mathbf{j}_4 &= \begin{bmatrix} z_3^0 \times (o_6^0 - o_3^0) \\ z_3^0 \end{bmatrix} = \begin{bmatrix} 0.05 & 0.45 & 0 & 0 & 0 & 1 \end{bmatrix}^T .
+\end{align}
+
+\noindent\textbf{Joint $J_5$:}
+\begin{equation}
+  T_4^0(0) = A_1 \cdots A_4 = \begin{bmatrix} 0 & 0 & -1 & 2.05 \\ 1 & 0 & 0 & 40.79 \\ 0 & -1 & 0 & 631.95 \\ 0 & 0 & 0 & 1 \end{bmatrix},
+\end{equation}
+so $z_4^0 = [-1\ 0\ 0]^T$ and $o_4^0 = [2.05\ \ 40.79\ \ 631.95]^T$;
+\begin{align}
+  z_4^0 \times (o_6^0 - o_4^0) &= \begin{bmatrix} -1 \\ 0 \\ 0 \end{bmatrix} \times \begin{bmatrix} 0.45 \\ -40.85 \\ 343.60 \end{bmatrix} = \begin{bmatrix} 0 \\ 343.60 \\ 40.85 \end{bmatrix}, \\
+  \mathbf{j}_5 &= \begin{bmatrix} z_4^0 \times (o_6^0 - o_4^0) \\ z_4^0 \end{bmatrix} = \begin{bmatrix} 0 & 343.60 & 40.85 & -1 & 0 & 0 \end{bmatrix}^T .
+\end{align}
+
+\noindent\textbf{Joint $J_6$:}
+\begin{equation}
+  T_5^0(0) = A_1 \cdots A_5 = \begin{bmatrix} 0 & 1 & 0 & 2.50 \\ -1 & 0 & 0 & 0.09 \\ 0 & 0 & 1 & 631.95 \\ 0 & 0 & 0 & 1 \end{bmatrix},
+\end{equation}
+so $z_5^0 = [0\ 0\ 1]^T$ and $o_5^0 = [2.50\ \ 0.09\ \ 631.95]^T$;
+\begin{align}
+  z_5^0 \times (o_6^0 - o_5^0) &= \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix} \times \begin{bmatrix} 0 \\ -0.14 \\ 343.60 \end{bmatrix} = \begin{bmatrix} 0.14 \\ 0 \\ 0 \end{bmatrix}, \\
+  \mathbf{j}_6 &= \begin{bmatrix} z_5^0 \times (o_6^0 - o_5^0) \\ z_5^0 \end{bmatrix} = \begin{bmatrix} 0.14 & 0 & 0 & 0 & 0 & 1 \end{bmatrix}^T .
+\end{align}
+
+\medskip
+\noindent\textbf{Complete Jacobian.} Joining the six columns, with the linear part in mm/rad,
+\begin{equation}
+  \mathbf{J}(0) =
+  \begin{bmatrix}
+    0.06 & 0      & 0      & 0.05 & 0      & 0.14 \\
+    2.50 & 832.85 & 543.30 & 0.45 & 343.60 & 0    \\
+    0    & 46.06  & 40.85  & 0    & 40.85  & 0    \\
+    0    & -1     & -1     & 0    & -1     & 0    \\
+    0    & 0      & 0      & 0    & 0      & 0    \\
+    1    & 0      & 0      & 1    & 0      & 1
+  \end{bmatrix}.
+  \label{eq:jac_zero}
+\end{equation}
+
+
+% ===============================================================
+\section{Inverse Kinematics}
+\label{sec:ik}
+% ===============================================================
+
+Given a desired pose of the tool frame, the inverse
+kinematics finds the joint angles $q$ so that the TCP can reach the desired pose. The axes $z_1$ and $z_2$ of joints $J_2$
+and $J_3$ are parallel to each other and perpendicular to the axis $z_0$ of $J_1$, so links 1 to 3 form an
+anthropomorphic arm. The axes $z_3$, $z_4$ and $z_5$ of $J_4$, $J_5$ and $J_6$, however, do not intersect at
+a common point, because of the offsets $a_4 = 40.8$~mm and $a_5 = 40.7$~mm (Table~\ref{tab:dh_params}).
+The wrist is therefore not spherical, and the position and the orientation of the tool cannot be solved
+separately in an exact way. The inverse kinematics is solved in two steps:
+Section~\ref{sec:ik_analytic} computes a closed-form solution for an ideal arm with a spherical wrist, and
+Section~\ref{sec:ik_numeric} uses it as the initial guess of a numerical refinement, based on the Jacobian,
+that converges to the pose $T_d$ for the real geometry.
+
+
+\subsection{Approximate Closed-Form Solution}
+\label{sec:ik_analytic}
+
+The ideal arm is obtained by setting to zero only the offsets of the wrist, $a_4$, $a_5$ and $d_5$. This is enough to make a closed-form solution possible. The axes $z_3$, $z_4$
+and $z_5$ then intersect at a single point, the wrist centre $W$. The offsets of links 1 to 3 ($a_1$, $a_3$, $d_3$) are kept, since they do not prevent the closed
+form.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\textwidth]{figures/bravo7_ik_top.pdf}
+  \caption{Top view (plane $x_0 y_0$) of the ideal arm, used to obtain $q_1$. Not to scale; the offset $d_3$
+  is exaggerated.}
+  \label{fig:ik_top}
+\end{figure}
+
+The angles in Figures~\ref{fig:ik_top} and~\ref{fig:ik_side} are the DH angles $\theta_i$, each measured
+about $z_{i-1}$ from $x_{i-1}$, and not the joint angles $q_i$ of the simulator, the case of Figure~\ref{fig:bravo7_schematic}. The rest position $q = 0$
+of Figure~\ref{fig:bravo7_schematic} corresponds to $\theta_i = \delta_i$
+(Equation~\eqref{eq:theta_offset}). The geometry gives $\theta_i$, and the joint angles sent to the
+simulator follow from $q_i = \theta_i - \delta_i$.
+
+\noindent\textbf{Joint $J_1$ (top view).} In the top view (Figure~\ref{fig:ik_top}), $W = [x_c\ y_c\ z_c]^T$
+(obtained from the desired pose with Equation~\eqref{eq:ik_wrist}) lies at a distance
+$|d_3|$ from the plane of the arm, because of the lateral offset $d_3$ at the elbow. The angle $\theta_1$
+between $x_0$ and the plane of the arm is therefore the sum of two angles:
+\begin{equation}
+  \theta_1 = \theta + \theta_1' ,
+  \label{eq:ik_theta1_sum}
+\end{equation}
+where $\theta$ is the angle between $x_0$ and the line from $o_0$ to $W$,
+\begin{equation}
+  \theta = \operatorname{atan2}(y_c,\, x_c),
+\end{equation}
+and $\theta_1'$ is the angle between that line and the plane of the arm. In the right triangle formed by
+$o_0$, $W$ and the projection of $W$ onto the plane of the arm, $|d_3|$ is the side opposite to $\theta_1'$
+and the line from $o_0$ to $W$ is the hypotenuse, of length $d$:
+\begin{equation}
+  \theta_1' = \arcsin\!\left(\frac{|d_3|}{d}\right),
+  \qquad
+  d = \sqrt{x_c^2 + y_c^2} .
+\end{equation}
+Joining the three equations,
+\begin{equation}
+  \theta_1 = \operatorname{atan2}(y_c,\, x_c) + \arcsin\!\left(\frac{|d_3|}{\sqrt{x_c^2 + y_c^2}}\right),
+  \qquad
+  q_1 = \theta_1 - \delta_1 .
+  \label{eq:ik_theta1}
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{figures/bravo7_ik_side.pdf}
+  \caption{Side view (plane of the arm) of the ideal arm, used to obtain $q_2$ and $q_3$. Not to scale.}
+  \label{fig:ik_side}
+\end{figure}
+
+\noindent\textbf{Joint $J_2$ (side view).} In the plane of the arm (Figure~\ref{fig:ik_side}), $W$ is at
+the horizontal distance $r$ from $z_0$ and at the height $z_c$. The distance $r$ is the third side of the
+right triangle of the top view, adjacent to $\theta_1'$:
+\begin{equation}
+  r = \sqrt{d^2 - d_3^2} .
+\end{equation}
+The shoulder $o_1$ is at the distance $a_1$ from $z_0$ and at the height $d_1$, so the line from $o_1$ to $W$
+has the length $D$ and makes the angle $\gamma$ with $x_1$:
+\begin{equation}
+  D = \sqrt{(r - a_1)^2 + (z_c - d_1)^2},
+  \qquad
+  \gamma = \operatorname{atan2}(z_c - d_1,\, r - a_1).
+\end{equation}
+In the plane of the arm, $o_2$ and $W$ are joined by $L_3$, wich is obtain by:
+\begin{equation}
+  L_3 = \sqrt{a_3^2 + d_4^2} .
+\end{equation}
+In the triangle formed by $o_1$, $o_2$ and $W$, with sides $a_2$, $L_3$ and $D$, the angle $\theta_2'$
+is opposite to $L_3$, and the law of cosines gives
+\begin{equation}
+  L_3^2 = a_2^2 + D^2 - 2\, a_2 D \cos\theta_2'
+  \quad\Rightarrow\quad
+  \theta_2' = \arccos\!\left(\frac{a_2^2 + D^2 - L_3^2}{2\, a_2 D}\right).
+\end{equation}
+Since $z_1$ points into the page, a positive $\theta_2$ rotates link 2 downwards, and the angle of link 2
+above $x_1$ is $-\theta_2$. From Figure~\ref{fig:ik_side}, $-\theta_2 = \gamma + \theta_2'$, so
+\begin{equation}
+  \theta_2 = -(\gamma + \theta_2') ,
+  \qquad
+  q_2 = \theta_2 - \delta_2 .
+  \label{eq:ik_theta2}
+\end{equation}
+This is the solution with link 2 above the line from $o_1$ to $W$, as drawn. The second solution, with
+link 2 below that line, would need $J_3$ to bend the forearm the other way,
+which its joint limits ($0 \le q_3 \le 180^\circ$) allow only with the arm almost stretched. So that configuration it is therefore
+not used.
+
+\noindent\textbf{Joint $J_3$ (side view).} Around the elbow $o_2$ (Figure~\ref{fig:ik_side}), three angles,
+all measured clockwise about $z_2$, go from the extension of link 2 ($x_2$) to the direction of link 2 back
+to $o_1$: $\theta_3$ from $x_2$ to the step $a_3$ ($x_3$), $\theta_3'$ from $a_3$ to $L_3$, and $\beta$ from
+$L_3$ to link 2. Together they make half a turn:
+\begin{equation}
+  \theta_3 + \theta_3' + \beta = \pi .
+  \label{eq:ik_theta3_sum}
+\end{equation}
+The angle $\theta_3'$ is constant. In the right triangle formed by $o_2$, $o_3$ and $W$, $a_3$ is the side
+adjacent to $\theta_3'$ and $L_3$ is the hypotenuse:
+\begin{equation}
+  \theta_3' = \arccos\!\left(\frac{a_3}{L_3}\right) = 78.45^\circ .
+\end{equation}
+The angle $\beta$ is the interior angle at $o_2$ of the triangle formed by $o_1$, $o_2$ and $W$. It is
+opposite to $D$, and the law of cosines gives
+\begin{equation}
+  D^2 = a_2^2 + L_3^2 - 2\, a_2 L_3 \cos\beta
+  \quad\Rightarrow\quad
+  \beta = \arccos\!\left(\frac{a_2^2 + L_3^2 - D^2}{2\, a_2 L_3}\right).
+\end{equation}
+From Equation~\eqref{eq:ik_theta3_sum},
+\begin{equation}
+  \theta_3 = \pi - \beta - \theta_3' ,
+  \qquad
+  q_3 = \theta_3 - \delta_3 .
+  \label{eq:ik_theta3}
+\end{equation}
+
+\noindent\textbf{Wrist centre.} The equations above use the coordinates of the wrist centre $W$, but the
+input of the inverse kinematics is the desired pose of the tool, with position $p_d$ and orientation
+$R_d = \begin{bmatrix} x_d & y_d & z_d \end{bmatrix}$. $W$ is therefore computed first, by moving back from
+the TCP along the tool. By row 6 of Table~\ref{tab:dh_params}, the TCP is at the distance $d_6$ from $W$
+along the tool axis $z_6$, plus the small offset $a_6$ along $x_6$. (By the DH definitions, $d_6$ is measured
+along $z_5$, which is equal to $z_6$ because $\alpha_6 = 0$.) Both directions are known: $z_6$ and $x_6$ are the
+third and first columns of $R_d$, that is, $z_d$ and $x_d$. Therefore
+\begin{equation}
+  p_d = W + d_6\, z_d + a_6\, x_d ,
+\end{equation}
+and moving the two terms to the other side,
+\begin{equation}
+  W = \begin{bmatrix} x_c \\ y_c \\ z_c \end{bmatrix} = p_d - d_6\, z_d - a_6\, x_d ,
+  \label{eq:ik_wrist}
+\end{equation}
+which is known before any joint angle is computed.
+
+\noindent\textbf{Joints $J_4$, $J_5$, $J_6$ (orientation).} With $\theta_1$, $\theta_2$ and $\theta_3$ known,
+the rotation $R_3^0$ of frame 3 is the rotation part of $T_3^0 = A_1 A_2 A_3$, computed as in the forward
+kinematics (Section~\ref{sec:fk_matrices}). The wrist must provide the rest of the desired orientation:
+\begin{equation}
+  R_d = R_3^0\, R_6^3 .
+\end{equation}
+Multiplying on the left by $(R_3^0)^{-1}$, and since the inverse of a rotation matrix is its transpose,
+\begin{equation}
+  R_6^3 = \begin{bmatrix} r_{11} & r_{12} & r_{13} \\ r_{21} & r_{22} & r_{23} \\ r_{31} & r_{32} & r_{33} \end{bmatrix}= 
+  (R_3^0)^{-1} R_d = (R_3^0)^T R_d
+  ,
+  \label{eq:ik_r36_num}
+\end{equation}
+where $(R_3^0)^T R_d$ is known. The rotation part $R_i$ of $A_i$ is the upper-left $3\times3$ block of
+Equation~\eqref{eq:dh_matrix}, which depends only on $\theta_i$ and $\alpha_i$. With $c_i = \cos\theta_i$,
+$s_i = \sin\theta_i$, $\alpha_4 = \alpha_5 = -90^\circ$ and $\alpha_6 = 0$ (Table~\ref{tab:dh_params}),
+\begin{equation}
+  R_4 = \begin{bmatrix} c_4 & 0 & -s_4 \\ s_4 & 0 & c_4 \\ 0 & -1 & 0 \end{bmatrix}, \qquad
+  R_5 = \begin{bmatrix} c_5 & 0 & -s_5 \\ s_5 & 0 & c_5 \\ 0 & -1 & 0 \end{bmatrix}, \qquad
+  R_6 = \begin{bmatrix} c_6 & -s_6 & 0 \\ s_6 & c_6 & 0 \\ 0 & 0 & 1 \end{bmatrix}.
+\end{equation}
+Multiplying the first two,
+\begin{equation}
+  R_4 R_5 = \begin{bmatrix} c_4 c_5 & s_4 & -c_4 s_5 \\ s_4 c_5 & -c_4 & -s_4 s_5 \\ -s_5 & 0 & -c_5 \end{bmatrix},
+\end{equation}
+and then by $R_6$:
+\begin{equation}
+  R_6^3 = R_4 R_5 R_6 =
+  \begin{bmatrix}
+    s_4 s_6 + c_4 c_5 c_6 & s_4 c_6 - c_4 c_5 s_6 & -c_4 s_5 \\
+    s_4 c_5 c_6 - c_4 s_6 & -s_4 c_5 s_6 - c_4 c_6 & -s_4 s_5 \\
+    -s_5 c_6 & s_5 s_6 & -c_5
+  \end{bmatrix}.
+  \label{eq:ik_r36_sym}
+\end{equation}
+Since $a_i$ and $d_i$ do not appear in $R_6^3$, this part of the solution is exact also for the real arm.
+Equating the elements of the third column and of the third row, which are the simplest ones, of
+Equations~\eqref{eq:ik_r36_num} and~\eqref{eq:ik_r36_sym},
+\begin{equation}
+  r_{33} = -c_5, \qquad
+  r_{13} = -s_5 c_4, \quad r_{23} = -s_5 s_4, \qquad
+  r_{31} = -s_5 c_6, \quad r_{32} = s_5 s_6 .
+  \label{eq:ik_wrist_elements}
+\end{equation}
+Each angle is obtained from its sine and its cosine with the function $\operatorname{atan2}(y, x)$, which
+returns the angle whose sine and cosine are proportional to $y$ and $x$, in the correct quadrant.
+
+\medskip
+\noindent\textbf{Angle $\theta_5$.} The element $(3,3)$ gives the cosine, $c_5 = -r_{33}$. The sine follows from
+the elements $(1,3)$ and $(2,3)$: squaring and adding them,
+\begin{equation}
+  r_{13}^2 + r_{23}^2 = s_5^2\,(c_4^2 + s_4^2) = s_5^2
+  \quad\Rightarrow\quad
+  s_5 = \pm\sqrt{r_{13}^2 + r_{23}^2} .
+\end{equation}
+The sign is fixed by the joint limits: for $0 \le q_5 \le 180^\circ$, $\theta_5 = \delta_5 + q_5 = 180^\circ + q_5$
+lies between $180^\circ$ and $360^\circ$, where the sine is negative, so $s_5 = -\sqrt{r_{13}^2 + r_{23}^2}$ and
+\begin{equation}
+  \theta_5 = \operatorname{atan2}(s_5,\, c_5) = \operatorname{atan2}\!\left(-\sqrt{r_{13}^2 + r_{23}^2},\; -r_{33}\right).
+\end{equation}
+The cosine alone is not enough: $\theta_5$ and $-\theta_5$ have the same cosine, and $\arccos(-r_{33})$ always
+returns the one between $0$ and $180^\circ$, with a positive sine, which is outside the joint range. The square
+root gives only the magnitude of the sine, and its sign is the one imposed by the joint limits.
+
+\medskip
+\noindent\textbf{Angle $\theta_4$.} With $s_5$ known, the elements $(1,3)$ and $(2,3)$ give
+\begin{equation}
+  c_4 = -\frac{r_{13}}{s_5}, \qquad s_4 = -\frac{r_{23}}{s_5}
+  \quad\Rightarrow\quad
+  \tan\theta_4 = \frac{s_4}{c_4} = \frac{r_{23}}{r_{13}} .
+\end{equation}
+The tangent alone does not distinguish $\theta_4$ from $\theta_4 + 180^\circ$. Since $s_5 < 0$, the factor
+$-1/s_5$ is positive, so $c_4$ and $s_4$ have the signs of $r_{13}$ and $r_{23}$, which fixes the quadrant:
+\begin{equation}
+  \theta_4 = \operatorname{atan2}(r_{23},\, r_{13}) .
+\end{equation}
+
+\medskip
+\noindent\textbf{Angle $\theta_6$.} In the same way, the elements $(3,1)$ and $(3,2)$ give
+\begin{equation}
+  c_6 = -\frac{r_{31}}{s_5}, \qquad s_6 = \frac{r_{32}}{s_5}
+  \quad\Rightarrow\quad
+  \tan\theta_6 = \frac{s_6}{c_6} = \frac{-r_{32}}{r_{31}} ,
+\end{equation}
+and, since $-1/s_5 > 0$, $c_6$ has the sign of $r_{31}$ and $s_6$ the sign of $-r_{32}$:
+\begin{equation}
+  \theta_6 = \operatorname{atan2}(-r_{32},\, r_{31}) .
+  \label{eq:ik_wrist_angles}
+\end{equation}
+
+\medskip
+The joint angles follow from $q_i = \theta_i - \delta_i$ for $i = 4, 5, 6$. Since $\operatorname{atan2}$ returns
+angles between $-180^\circ$ and $180^\circ$, $2\pi$ is added when needed to bring $q_i$ into its joint range
+(for example, $q_4 = -90^\circ$ is the same position as $q_4 = 270^\circ$).
+
+\medskip
+\noindent\textbf{Effect of the non-spherical wrist.} The approximation of the ideal arm enters only through
+the position of $W$. The computation of $W$ itself (Equation~\eqref{eq:ik_wrist}) uses only row 6 of
+Table~\ref{tab:dh_params} and is exact. The equations of $J_1$ to $J_3$ are approximate: they assume that $W$
+is reached from $o_3$ by $d_4$ along $z_3$, so that it depends only on $q_1$, $q_2$ and $q_3$, while in the real
+arm the offsets $a_4$ and $a_5$ move it when $q_4$ and $q_5$ change. The equations of $J_4$ to $J_6$ are exact,
+but they use $R_3^0$ computed with the approximate $\theta_1$, $\theta_2$ and $\theta_3$, so these angles
+inherit the error. As a result, the orientation of the tool is exact, since $R_3^0 R_6^3 = R_d$ for any
+$R_3^0$, while its position misses $p_d$ by a few centimetres (Section~\ref{sec:ik_results}). This position
+error is first reduced by correcting $W$, as described next, and then removed by the numerical refinement of
+Section~\ref{sec:ik_numeric}.
+
+\medskip
+\noindent\textbf{Correction of the wrist centre.} The ideal arm places the point $o_3 + d_4 z_3$ at $W$, but the
+real wrist centre $o_5$ is shifted from this point by the offsets $a_4$ and $a_5$. With the first solution $q_0$,
+this shift is obtained from the forward kinematics of the real arm:
+\begin{equation}
+  \Delta = o_5^0(q_0) - \left( o_3^0(q_0) + d_4\, z_3^0(q_0) \right).
+  \label{eq:ik_delta}
+\end{equation}
+The equations of $J_1$ to $J_6$ are then applied again with the corrected wrist centre
+\begin{equation}
+  W' = W - \Delta ,
+\end{equation}
+so that the ideal arm places $o_3 + d_4 z_3$ at $W - \Delta$ and the real wrist centre, shifted by $\Delta$, falls
+close to $W$. Since $\Delta$ changes little between the two solutions, one correction is enough to bring the
+TCP much closer to $p_d$. It also avoids starting the refinement from the stretched arm of
+Section~\ref{sec:ik_special} when $W$ is beyond the reach of the ideal arm. The corrected solution is the
+initial guess $q_0$ of Section~\ref{sec:ik_numeric}.
+
+
+
+
+
+
+\subsection{Singular and Unreachable Poses}
+\label{sec:ik_special}
+
+\noindent\textbf{Unreachable poses.} The inverse kinematics has no solution when no joint angles place the
+tool at the desired pose. With the equations of Section~\ref{sec:ik_analytic}, this happens in the cases of
+Table~\ref{tab:ik_unreachable}; in the first two, the argument of an $\arccos$ or $\arcsin$ is outside $[-1, 1]$.
+The first condition is, however, the reach of the ideal arm. In the real arm, the wrist offsets $a_4$ and
+$a_5$ move $W$ away from the axis $z_3$, and the arm can reach farther. A pose with $D > a_2 + L_3$ or
+$D < |a_2 - L_3|$ is therefore not rejected: the arguments of the $\arccos$ of $\theta_2'$ and $\beta$ are limited
+to $[-1, 1]$, which gives the ideal arm stretched (or folded) towards $W$, and this posture is used as the
+initial guess of the numerical refinement of Section~\ref{sec:ik_numeric}. The pose is declared unreachable only
+if the refinement does not converge.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Conditions under which the desired pose cannot be reached.}
+  \label{tab:ik_unreachable}
+  \begin{tabular}{ll}
+    \toprule
+    Case & Condition \\
+    \midrule
+    $W$ out of reach of links 2 and 3 (ideal arm) & $D > a_2 + L_3$ or $D < |a_2 - L_3|$ \\
+    $W$ too close to the axis $z_0$ & $d < |d_3|$ \\
+    Outside the joint limits & some $q_i$ outside its range \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\medskip
+\noindent\textbf{Singular configurations.} A configuration is singular when the Jacobian of
+Section~\ref{sec:jacobian} loses rank ($\det\mathbf{J} = 0$): the TCP cannot move in some direction, and the
+joint angles are no longer unique. Singular configurations are detected from $\mathbf{J}$, through its
+smallest singular value, and the numerical refinement of Section~\ref{sec:ik_numeric} is built to remain
+stable near them. Physically, the Bravo~7 has three of them: at the elbow, with links 2 and 3 stretched, at
+the shoulder, with $W$ beside the axis $z_0$, where rotating $J_1$ moves $W$ in the plane of the arm, as $J_2$
+and $J_3$ already do and at the wrist, with $q_5 = 0$, where the axes of $J_4$ and $J_6$ are aligned.
+
+\subsection{Numerical Refinement}
+\label{sec:ik_numeric}
+
+The closed-form solution $q_0$ of Section~\ref{sec:ik_analytic}, with the correction of the wrist centre, gives
+the exact orientation of the tool but still misses its position slightly. It is used as the initial guess of an iterative method that, with
+the forward kinematics and the Jacobian of the real arm (Sections~\ref{sec:fk} and~\ref{sec:jacobian}),
+corrects $q$ until the tool reaches the desired pose.
+
+\medskip
+\noindent\textbf{Pose error.} At each iteration, the forward kinematics gives the current position $p(q)$ and the
+orientation $R(q)$ of the tool for the current joint angles. The position error is the vector from the current
+to the desired position,
+\begin{equation}
+  e_p = p_d - p(q).
+\end{equation}
+The orientation error is the rotation still missing, $R_e$, such that $R_e R(q) = R_d$. Since the inverse of a
+rotation matrix is its transpose, $R_e = R_d\, R(q)^T$~\cite[Eq.~(3.84)]{siciliano2009}. The error must be a
+vector, because it is compared with the motion $\mathbf{J}\,\Delta q$ of the tool (Equation~\eqref{eq:ik_newton}),
+whose angular part is a small rotation written as a vector along its axis, in radians. The rotation $R_e$ is
+therefore converted to the vector
+\begin{equation}
+  e_o = r \sin\vartheta ,
+\end{equation}
+where $r$ and $\vartheta$ are the axis and the angle of $R_e$~\cite[Eq.~(3.83)]{siciliano2009}. The axis of a
+rotation matrix is given by~\cite[Eq.~(2.28)]{siciliano2009}
+\begin{equation}
+  r = \frac{1}{2\sin\vartheta}
+  \begin{bmatrix} R_e(3,2) - R_e(2,3) \\ R_e(1,3) - R_e(3,1) \\ R_e(2,1) - R_e(1,2) \end{bmatrix},
+\end{equation}
+so, multiplying by $\sin\vartheta$, $e_o$ is read directly from the elements of $R_e$ outside the diagonal:
+\begin{equation}
+  e_o = \frac{1}{2}
+  \begin{bmatrix} R_e(3,2) - R_e(2,3) \\ R_e(1,3) - R_e(3,1) \\ R_e(2,1) - R_e(1,2) \end{bmatrix}.
+\end{equation}
+The two errors are joined in $e = [e_p^T\ e_o^T]^T$, in the same order as the rows of $\mathbf{J}$
+(Equation~\eqref{eq:jac_def}).
+
+\medskip
+\noindent\textbf{Newton step.} By the definition of the Jacobian (Equation~\eqref{eq:jac_def}), a small change
+$\Delta q$ of the joint angles moves the tool by $\mathbf{J}(q)\,\Delta q$. Choosing $\Delta q$ so that this
+motion equals the error,
+\begin{equation}
+  \mathbf{J}\,\Delta q = e
+  \quad\Rightarrow\quad
+  \Delta q = \mathbf{J}^{-1} e ,
+  \label{eq:ik_newton}
+\end{equation}
+and updating $q$ with $q + \Delta q$ reduces the error at each iteration. This is the Newton method. It fails
+near the singular configurations of Section~\ref{sec:ik_special}: there $\mathbf{J}$ has a very small singular
+value, $\mathbf{J}^{-1}$ has very large entries, and even a small error gives a very large $\Delta q$, which can
+throw the arm far from the solution.
+
+\medskip
+\noindent\textbf{Damped least squares.} The damped least squares (DLS) method, introduced for the inverse
+kinematics of manipulators by Wampler~\cite{wampler1986}, avoids this problem. Instead of solving
+$\mathbf{J}\,\Delta q = e$ exactly, it chooses the $\Delta q$ that balances two goals, reducing the error and
+keeping the step small:
+\begin{equation}
+  \min_{\Delta q}\ \left\| \mathbf{J}\,\Delta q - e \right\|^2 + \lambda^2 \left\| \Delta q \right\|^2 ,
+\end{equation}
+where $\lambda > 0$ is the damping constant. The solution of this problem is~\cite[Eq.~(10)]{buss2009}
+\begin{equation}
+  \Delta q = \left(\mathbf{J}^T \mathbf{J} + \lambda^2 I\right)^{-1} \mathbf{J}^T e ,
+  \label{eq:ik_dls}
+\end{equation}
+which is the Newton step of Equation~\eqref{eq:ik_newton} when $\lambda = 0$. The term
+$\lambda^2 \|\Delta q\|^2$ penalises large steps. Far from singular configurations, the step needed is small,
+the penalty has little effect, and the DLS step is close to the Newton step. Near a singular configuration,
+the Newton step would be very large, and the penalty keeps it bounded~\cite[Section~6]{buss2009}. The damping
+constant must be large enough to keep the steps bounded near singularities, and small enough not to slow down
+the convergence elsewhere; its value is given in
+Section~\ref{sec:ik_results}.
+
+\medskip
+\noindent\textbf{Algorithm.} The refinement is:
+\begin{enumerate}
+  \item start from $q = q_0$, the closed-form solution of Section~\ref{sec:ik_analytic} with the correction of
+        the wrist centre;
+  \item Apply the Foward Kinematics to obtain the exact current position and orientation;
+  \item compute $p(q)$, $R(q)$ and the errors. Stop if $\|e_p\| < \varepsilon_p$ (threshold for position) and $\|e_o\| < \varepsilon_o$ (threshold for orientation);
+  \item compute $\mathbf{J}(q)$ and consequently $\Delta q$ with using Equation~\eqref{eq:ik_dls}, and update $q$ with $q + \Delta q$;
+  \item repeat from step 2, up to $N_{\max}$ iterations; if the error is still above the tolerances, report
+        that the method did not converge;
+  \item bring each $q_i$ into its joint range, adding $2\pi$ when needed, and check the joint limits
+        (Table~\ref{tab:ik_unreachable}).
+\end{enumerate}
+The tolerances $\varepsilon_p$, $\varepsilon_o$ and the maximum number of iterations $N_{\max}$ are given in
+Section~\ref{sec:ik_results}.
+
+
+
+\subsection{Results}
+\label{sec:ik_results}
+
+
+% ===============================================================
+\section{Trajectories}
+\label{sec:trajectories}
+% ===============================================================
+
+Two trajectories of the TCP are implemented, a straight line (Section~\ref{sec:straight_line}) and a circular
+arc (Section~\ref{sec:circle}), both at a nominal speed $V_{\text{nom}}$, while the orientation of the tool goes
+from an initial to a final orientation. They use the Jacobian of Section~\ref{sec:jacobian} to convert the desired velocity of the tool
+into joint velocities.
+
+
+\subsection{Straight-Line Motion}
+\label{sec:straight_line}
+
+The straight-line motion moves the TCP from an initial point $P_i$ to a final point $P_f$ along the line that
+joins them. Figure~\ref{fig:line} represents the quantities involved, where the desired line is shown in black and the
+quantities used to compensate deviations are shown in grey:
+\begin{itemize}
+  \item $P_i$ and $P_f$ -- initial and final points of the line;
+  \item $P_r$ -- current position of the TCP, $p(q)$, obtained from the forward kinematics
+        (Section~\ref{sec:fk}) with the measured joint angles;
+  \item $P_n$ -- point of the line closest to $P_r$ (orthogonal projection of $P_r$ onto the line);
+  \item $\vec{u}_{if}$, $\vec{u}_{ir}$ and $\vec{u}_{in}$ -- vectors from $P_i$ to $P_f$, $P_r$ and $P_n$;
+  \item $\vec{u}_n$ -- vector from $P_r$ to $P_n$.
+\end{itemize}
+The points $P_i$, $P_f$ and $P_r$ define a plane, so the figure, drawn in that plane, holds in three dimensions.
+By default, $P_i$ is the position of the TCP when the motion starts. A different $P_i$ can also be given. The TCP
+then starts away from the line, and the term $K_n\,\vec{u}_n$ of the linear velocity
+(Section~\ref{sec:line_linear}) brings it to the line while it moves towards $P_f$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.55\textwidth]{figures/bravo7_line.pdf}
+  \caption{Quantities used in the straight-line motion of the TCP.}
+  \label{fig:line}
+\end{figure}
+
+\subsubsection{Linear Velocity}
+\label{sec:line_linear}
+
+The direction of the motion is given by
+\begin{equation}
+  \vec{u}_{if} = P_f - P_i .
+\end{equation}
+To obtain the desired velocity, $\vec{u}_{if}$ is normalised and multiplied by $V_{\text{nom}}$. Since the TCP
+may deviate from the line, a compensation term proportional to the deviation $\vec{u}_n$ is added:
+\begin{equation}
+  v = \frac{\vec{u}_{if}}{\|\vec{u}_{if}\|}\, V_{\text{nom}} + K_n\, \vec{u}_n ,
+  \label{eq:line_v}
+\end{equation}
+where $K_n$ is a gain that defines how fast the deviation is corrected. The deviation is the vector from the
+TCP to the closest point of the line, $\vec{u}_n = P_n - P_r$, where $P_n$ is obtained by projecting
+$\vec{u}_{ir} = P_r - P_i$ onto the direction of the line:
+\begin{equation}
+  \vec{u}_{in} = \left( \frac{\vec{u}_{if}}{\|\vec{u}_{if}\|} \cdot \vec{u}_{ir} \right) \frac{\vec{u}_{if}}{\|\vec{u}_{if}\|},
+  \qquad
+  P_n = P_i + \vec{u}_{in} .
+\end{equation}
+
+\subsubsection{Angular Velocity}
+\label{sec:line_angular}
+
+The orientation of the tool must go from its orientation at $P_i$, $R_i$, to a
+final orientation $R_f$ (with $R_f = R_i$ it is kept constant). The angular velocity is obtained in four steps.
+
+\emph{Total rotation.} The rotation $R_{if}$ that takes $R_i$ to $R_f$ satisfies $R_{if} R_i = R_f$. Since the
+inverse of a rotation matrix is its transpose,
+\begin{equation}
+  R_{if} = R_f\, R_i^T .
+\end{equation}
+
+\emph{Angle and axis.} Any rotation is a rotation of an angle about a fixed axis. For $R_{if}$, the angle
+$\vartheta$ and the unit axis $r$ are~\cite[Eqs.~(2.27), (2.28)]{siciliano2009}
+\begin{equation}
+  \vartheta = \arccos\!\left(\frac{R_{if}(1,1) + R_{if}(2,2) + R_{if}(3,3) - 1}{2}\right),
+  \qquad
+  r = \frac{1}{2\sin\vartheta}
+  \begin{bmatrix} R_{if}(3,2) - R_{if}(2,3) \\ R_{if}(1,3) - R_{if}(3,1) \\ R_{if}(2,1) - R_{if}(1,2) \end{bmatrix}.
+\end{equation}
+
+\emph{Desired orientation along the line.} The rotation is made gradually, always about the axis $r$. When the TCP
+has travelled the fraction $s = \|\vec{u}_{in}\| / \|\vec{u}_{if}\|$ of the line ($0 \le s \le 1$), the tool must have
+rotated the angle $s\,\vartheta$ about $r$. The desired orientation of the tool at that point, $R_d(s)$, is
+therefore $R_i$ followed by this rotation:
+\begin{equation}
+  R_d(s) = R(s\,\vartheta, r)\, R_i ,
+\end{equation}
+where $R(s\,\vartheta, r)$ is the matrix of a rotation of the angle $s\,\vartheta$ about $r$, given by Rodrigues'
+rotation formula. At $P_i$ ($s = 0$) the tool has not rotated and $R_d = R_i$; at $P_f$ ($s = 1$)
+it has rotated $\vartheta$ and $R_d = R_{if} R_i = R_f$.
+
+\emph{Angular velocity.} As for the linear velocity, $\omega$ is the sum of a nominal term, which produces the
+rotation of $R_d(s)$, and a correction term. $R_d(s)$ rotates about the fixed axis $r$ by the angle $s\,\vartheta$,
+and the angular velocity of a rotation about a fixed axis is along that axis, with magnitude equal to the rate
+of change of the angle, $\frac{d}{dt}(s\,\vartheta) = \vartheta \frac{ds}{dt}$. Since $s = \|\vec{u}_{in}\| / \|\vec{u}_{if}\|$ and since the length of the line,
+$\|\vec{u}_{if}\|$, is constant, and $\|\vec{u}_{in}\|$ grows at the speed with which the TCP travels the line,
+$V_{\text{nom}}$,
+\begin{equation}
+  \frac{ds}{dt} = \frac{1}{\|\vec{u}_{if}\|} \frac{d\|\vec{u}_{in}\|}{dt} = \frac{V_{\text{nom}}}{\|\vec{u}_{if}\|} .
+\end{equation}
+The nominal term is therefore
+\begin{equation}
+  \omega_{\text{nom}} = \frac{d}{dt}(s\,\vartheta)\, r = \vartheta \frac{ds}{dt}\, r = \frac{\vartheta\, V_{\text{nom}}}{\|\vec{u}_{if}\|}\, r .
+\end{equation}
+The correction term is proportional to the rotation still missing between $R_d(s)$ and the current orientation
+$R(q)$, which is the orientation error $e_o$ of Section~\ref{sec:ik_numeric}, computed with $R_d(s)$ as the
+desired orientation. Joining the two terms,
+\begin{equation}
+  \omega = \frac{\vartheta\, V_{\text{nom}}}{\|\vec{u}_{if}\|}\, r + K_o\, e_o .
+\end{equation}
+Since $v$ is
+the velocity of the TCP, $o_6^0$ (Equation~\eqref{eq:jac_def}), the tool rotates about the TCP, which stays on the
+line, so the deviation from the line is always measured for the TCP.
+
+\subsubsection{Joint Velocities and Commands}
+\label{sec:line_joint}
+
+The desired velocity of the tool, $[v^T\ \omega^T]^T$, is converted into
+joint velocities with the Jacobian (Equation~\eqref{eq:jac_def}). To remain stable near singular
+configurations, the damped least-squares solution of Section~\ref{sec:ik_numeric} is used, with the velocity of
+the tool in place of the pose error:
+\begin{equation}
+  \dot q = \left(\mathbf{J}^T \mathbf{J} + \lambda^2 I\right)^{-1} \mathbf{J}^T
+  \begin{bmatrix} v \\ \omega \end{bmatrix} .
+\end{equation}
+
+The simulator receives joint angles, not joint velocities. At each control
+period $\Delta t$, the joint velocities are therefore integrated into the commanded joint angles,
+\begin{equation}
+  q_{\text{cmd}} = q_{\text{cmd}} + \dot q\, \Delta t ,
+\end{equation}
+while $P_r$, $R(q)$ and $\mathbf{J}$ are computed with the measured joint angles. In this way, deviations of the
+simulated arm from the commands, such as the sag caused by gravity, are corrected by the terms
+$K_n \vec{u}_n$ and $K_o e_o$.
+
+\subsubsection{End of the Trajectory}
+\label{sec:line_end}
+
+The line ends when the distance between the TCP and $P_f$ is smaller than a threshold $P_{f,\text{thresh}}$, or
+when the projection of the TCP on the line, $P_n$, reaches $P_f$, so that a TCP slightly off the line does not miss
+$P_f$. A final phase then corrects the remaining error with the measured pose. The TCP no longer moves along the
+line, so the nominal terms are removed, and the target is now the point $P_f$ instead of the line. The deviation
+$\vec{u}_n$, from the TCP to the line, is replaced by the vector from the TCP to $P_f$, and $R_d(s)$ by $R_f$. The
+velocities of the tool are therefore
+\begin{equation}
+  v = K_n\, (P_f - P_r), \qquad \omega = K_o\, e_o ,
+\end{equation}
+with $e_o$ between $R_f$ and $R(q)$, applied until the TCP is closer than $P_{f,\text{thresh}}$ to $P_f$ and the
+orientation error is below $0.1^\circ$. If a command would leave the joint limits, the
+motion stops at the last valid command. The nominal speed $V_{\text{nom}}$, the gains $K_n$ and $K_o$, the control period $\Delta t$ and the
+threshold $P_{f,\text{thresh}}$ are parameters chosen by the user.
+
+
+\subsection{Circular-Arc Motion}
+\label{sec:circle}
+
+The circular-arc motion moves the TCP from an initial point $P_i$ along an arc of a circle with centre $C$,
+rotating an angle $\alpha$ about the unit vector $\vec{n}$ normal to the plane of the circle. Figure~\ref{fig:circle}
+represents the quantities involved, drawn in the plane of the circle, where the desired arc is shown in black
+and the quantities used to compensate deviations are shown in grey:
+\begin{itemize}
+  \item $C$ -- centre of the circle, and $\vec{n}$ -- unit vector normal to its plane;
+  \item $P_i$ and $P_f$ -- initial and final points of the arc;
+  \item $R$ -- radius of the circle, and $\alpha$ -- angle of the arc, measured counter-clockwise about $\vec{n}$;
+  \item $P_r$ -- current position of the TCP, obtained from the forward kinematics with the measured joint
+        angles;
+  \item $P_n$ -- point of the circle closest to $P_r$;
+  \item $\vec{u}_{ci}$, $\vec{u}_{cf}$ and $\vec{u}_{cr}$ -- vectors from $C$ to $P_i$, $P_f$ and $P_r$;
+  \item $\vec{u}_{cr}'$ -- projection of $\vec{u}_{cr}$ onto the plane of the circle, equal to $\vec{u}_{cr}$ when the TCP
+        is in that plane (so it is not shown in Figure~\ref{fig:circle});
+  \item $\vec{u}_r$ -- unit vector in the direction of $\vec{u}_{cr}'$;
+  \item $\vec{u}_t$ -- unit vector tangent to the circle at $P_n$;
+  \item $\vec{u}_n$ -- vector from $P_r$ to $P_n$.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.55\textwidth]{figures/bravo7_circle.pdf}
+  \caption{Quantities used in the circular-arc motion of the TCP, in the plane of the circle ($\vec{n}$ points out of
+  the page).}
+  \label{fig:circle}
+\end{figure}
+
+\subsubsection{Arc}
+\label{sec:circle_arc}
+
+The radius and the final point are computed from $P_i$, $C$, $\vec{n}$ and $\alpha$, with $P_i$
+in the plane of the circle ($\vec{u}_{ci}$ perpendicular to $\vec{n}$). As in the straight line, $P_i$ is by default
+the position of the TCP when the motion starts. When a different $P_i$ is given, the TCP starts away from the circle
+and the term $K_n\,\vec{u}_n$ of the linear velocity brings it to the circle:
+\begin{equation}
+  \vec{u}_{ci} = P_i - C, \qquad R = \|\vec{u}_{ci}\|, \qquad
+  \vec{u}_{cf} = R(\alpha, \vec{n})\, \vec{u}_{ci}, \qquad P_f = C + \vec{u}_{cf} ,
+\end{equation}
+where $R(\alpha, \vec{n})$ is the rotation of angle $\alpha$ about $\vec{n}$, given by Rodrigues' rotation
+formula.
+
+\subsubsection{Linear Velocity}
+\label{sec:circle_linear}
+
+The direction of motion along a circle changes at each point, being
+tangent to the circle. To know where the TCP is along the circle, the vector from the centre to the TCP is
+computed and, since the TCP may be out of the plane of the circle, projected onto that plane:
+\begin{equation}
+  \vec{u}_{cr} = P_r - C, \qquad
+  \vec{u}_{cr}' = \vec{u}_{cr} - (\vec{u}_{cr} \cdot \vec{n})\, \vec{n}, \qquad
+  \vec{u}_r = \frac{\vec{u}_{cr}'}{\|\vec{u}_{cr}'\|} .
+\end{equation}
+Without this projection, $\vec{u}_r$ would tilt out of the plane, and the point $P_n$ below would follow the TCP out
+of the plane, so the deviation from the plane would never be corrected. The tangent direction at $P_n$ is perpendicular to $\vec{u}_r$ and to $\vec{n}$, in the direction of increasing
+$\alpha$:
+\begin{equation}
+  \vec{u}_t = \vec{n} \times \vec{u}_r .
+\end{equation}
+The velocity of the TCP is the sum of a term along the arc, with the nominal speed, and a term that
+compensates the deviation $\vec{u}_n$:
+\begin{equation}
+  v = V_{\text{nom}}\, \vec{u}_t + K_n\, \vec{u}_n ,
+  \qquad
+  \vec{u}_n = P_n - P_r ,
+  \qquad
+  P_n = C + R\, \vec{u}_r ,
+\end{equation}
+Since $\vec{u}_{cr} = \vec{u}_{cr}' + (\vec{u}_{cr} \cdot \vec{n})\, \vec{n}$ and $\vec{u}_{cr}' = \|\vec{u}_{cr}'\|\, \vec{u}_r$,
+the deviation has two parts,
+the first along $\vec{u}_r$, which corrects the distance of the TCP to the centre, and the second along $\vec{n}$,
+which corrects its deviation from the plane of the circle.
+
+\subsubsection{Angular Velocity}
+\label{sec:circle_angular}
+
+The orientation goes from $R_i$ to $R_f$ as in Section~\ref{sec:line_angular},
+with the fraction $s$ measured along the arc. The angle already swept, $\varphi$, is the angle from
+$\vec{u}_{ci}$ to $\vec{u}_r$, measured counter-clockwise about $\vec{n}$ as $\alpha$. It is obtained from its cosine
+and its sine, in four steps.
+
+\emph{Cosine.} The dot product of $\vec{u}_{ci}$ and $\vec{u}_r$ is the product of their norms and of the cosine of
+the angle between them. Since $\|\vec{u}_{ci}\| = R$ and $\|\vec{u}_r\| = 1$,
+\begin{equation}
+  \vec{u}_{ci} \cdot \vec{u}_r = \|\vec{u}_{ci}\|\, \|\vec{u}_r\| \cos\varphi = R \cos\varphi .
+\end{equation}
+
+\emph{Sine.} The cross product of $\vec{u}_{ci}$ and $\vec{u}_r$ has the product of their norms and of the sine of the
+angle between them as magnitude and, since both vectors lie in the plane of the circle, it is perpendicular to
+that plane, that is, along $\vec{n}$:
+\begin{equation}
+  \vec{u}_{ci} \times \vec{u}_r = \|\vec{u}_{ci}\|\, \|\vec{u}_r\| \sin\varphi\; \vec{n} = R \sin\varphi\; \vec{n} ,
+\end{equation}
+where $\sin\varphi$ is positive when $\vec{u}_r$ is ahead of $\vec{u}_{ci}$, counter-clockwise about $\vec{n}$, and
+negative otherwise.
+
+\emph{Removing $\vec{n}$.} To keep only the number $R\sin\varphi$, the dot product with $\vec{n}$ is taken. Since
+$\vec{n}$ is a unit vector parallel to itself, $\vec{n} \cdot \vec{n} = \|\vec{n}\|\,\|\vec{n}\| \cos 0 = 1$, and
+\begin{equation}
+  (\vec{u}_{ci} \times \vec{u}_r) \cdot \vec{n} = R \sin\varphi\; (\vec{n} \cdot \vec{n}) = R \sin\varphi .
+\end{equation}
+
+\emph{Angle.} With the sine and the cosine, both multiplied by the same positive number $R$, which does not change
+the angle given by $\operatorname{atan2}$,
+\begin{equation}
+  \varphi = \operatorname{atan2}(R \sin\varphi,\ R \cos\varphi)
+  = \operatorname{atan2}\!\left( (\vec{u}_{ci} \times \vec{u}_r) \cdot \vec{n},\ \vec{u}_{ci} \cdot \vec{u}_r \right),
+  \qquad
+  s = \frac{\varphi}{\alpha} .
+\end{equation}
+The cosine alone, through $\arccos$, would not distinguish an angle ahead of $\vec{u}_{ci}$ from one behind it; the
+sign of the sine does. The angle $\varphi$ is followed continuously during the motion, so that arcs with
+$\alpha > 180^\circ$ are also covered.
+The TCP travels the arc at $V_{\text{nom}}$ and the length of the arc swept is $R\varphi$, so
+$d\varphi/dt = V_{\text{nom}}/R$ and
+\begin{equation}
+  \frac{ds}{dt} = \frac{1}{\alpha} \frac{d\varphi}{dt} = \frac{V_{\text{nom}}}{R\,\alpha} .
+\end{equation}
+With this rate in place of the one of the line, the angular velocity is
+\begin{equation}
+  \omega = \frac{\vartheta\, V_{\text{nom}}}{R\,\alpha}\, r + K_o\, e_o .
+\end{equation}
+
+\subsubsection{Joint Velocities, Commands and End of the Trajectory}
+\label{sec:circle_end}
+
+The joint velocities and commands are obtained as in
+Section~\ref{sec:line_joint}. The end of the arc follows Section~\ref{sec:line_end}, except that it is detected
+only from the angle swept, when $\varphi \ge \alpha$: the distance to $P_f$ would end a nearly complete circle at
+its start, where $P_f$ is close to $P_i$. The final phase towards $P_f$ and $R_f$ and the stop at the joint limits
+are the same.
+
+
+% ===============================================================
+\section{Pick-and-Place in Isaac Sim}
+\label{sec:pick_place}
+% ===============================================================
+
+
+\subsection{Task Description}
+\label{sec:task}
+
+The task is to pick an object from the table and carry it to a final pose, using the
+inverse kinematics (Section~\ref{sec:ik}) and the straight-line motion (Section~\ref{sec:straight_line}). In a
+complete system, the grasp would be given by a grasp generator, as the position of the TCP, the orientation of
+the tool and the approach vector. As a proof of concept, the grasp is defined here by hand for a simple object:
+a tube lying on the table.
+
+\medskip
+The TCP is placed at the geometric centre of the tube, $P_g$, and the tool approaches
+from above, perpendicular to the table, so that the approach vector is $a = -z_0$. The orientation of the tool,
+$R_g = [x_g\ y_g\ z_g]$, has as columns the axes $x_6$, $y_6$ and $z_6$ of the tool written in frame~0
+(Section~\ref{sec:fk_matrices}). They are chosen one at a time:
+\begin{itemize}
+  \item $z_6$ is the direction in which the tool points, the direction of $d_6$ (Table~\ref{tab:dh_params}). For
+        the approach from above, $z_g = a$;
+  \item $y_6$ is the direction along which the fingers open (Section~\ref{sec:fk_matrices}). To hold the tube, it
+        must be across the tube, perpendicular to its axis;
+  \item $x_6$ is then chosen along the axis of the tube, $x_g = t$, so that $y_6$, perpendicular to $x_6$ and to
+        $z_6$, is across the tube.
+\end{itemize}
+Since the three axes form a right-handed frame ($x \times y = z$), $y_g$ follows from the other two:
+\begin{equation}
+  z_g = a, \qquad x_g = t, \qquad y_g = z_g \times x_g .
+\end{equation}
+For example, for a tube along $x_0$, $t = [1\ 0\ 0]^T$, $z_g = [0\ 0\ {-1}]^T$ and
+$y_g = z_g \times x_g = [0\ {-1}\ 0]^T$: the fingers open along $y_0$, across the tube, and
+\begin{equation}
+  R_g = \begin{bmatrix} 1 & 0 & 0 \\ 0 & -1 & 0 \\ 0 & 0 & -1 \end{bmatrix}.
+\end{equation}
+
+\medskip
+\noindent\textbf{Sequence.} The pre-grasp point $P_{pre} = P_g - d_a\, a$ is at the distance $d_a = 5$~cm from
+the grasp, along the approach vector. The task starts from the current pose of the arm, the initial pose. The task is:
+\begin{enumerate}
+  \item open the gripper;
+  \item move in joint space to the pre-grasp pose $(P_{pre}, R_g)$, with the joint angles given by the inverse
+        kinematics (Section~\ref{sec:ik});
+  \item approach the tube in a straight line from $P_{pre}$ to $P_g$, with the orientation $R_g$ kept;
+  \item close the gripper;
+  \item retreat in a straight line from $P_g$ to $P_{pre}$;
+  \item move in joint space to the final pose $(P_{end}, R_{end})$, holding the tube.
+\end{enumerate}
+Each step starts only if the previous motion ended at its final pose. By default, the final pose is the initial
+pose of the arm, and step 6 returns to the initial joint angles. A final position $P_{end}$, a final orientation
+$R_{end}$, or both can also be given. If only $P_{end}$ is given, the final orientation is the initial orientation.
+If only $R_{end}$ is given, the final position is the initial position. The joint angles of the final pose are then
+given by the inverse kinematics. They are computed before step 1, so that the task does not start if the final
+pose cannot be reached.
+
+The large motions, steps 2 and 6, are made in joint space. The straight-line motion rotates the tool always by
+the smallest angle ($\vartheta \le 180^\circ$, Section~\ref{sec:line_angular}), which, for a large change of
+orientation, may require a joint to leave its range, for example $J_6$ crossing $0^\circ$. The inverse kinematics,
+instead, gives final joint angles within the limits. Near the tube, in steps 3 and 5, the straight line is used,
+so that the tool moves straight along the approach vector.
+
+\medskip
+\noindent\textbf{Joint-space motion.} Each joint goes linearly from its current angle $q_{i,0}$ to its final angle
+$q_{i,f}$, and all joints arrive together:
+\begin{equation}
+  q_i(t) = q_{i,0} + \frac{t}{T}\,\left(q_{i,f} - q_{i,0}\right), \qquad
+  T = \frac{\max_i |q_{i,f} - q_{i,0}|}{\dot q_{\max}} ,
+\end{equation}
+where $\dot q_{\max} = 30^\circ$/s is the speed of the joint that moves the most. The commands are sent at the
+control period $\Delta t$, and the motion ends when no measured joint angle changes by more than $0.05^\circ$ during
+$0.5$~s.
+
+
+\subsection{Results}
+\label{sec:pick_place_results}
+In the simulator, $a$ is tilted $5^\circ$ about the axis of the tube, $a = [0\ \ 0.087\ \ {-0.996}]^T$, since
+$a = -z_0$ gives $q_4 = 0^\circ$, the lower limit of $J_4$.
+
+
+% ===============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% ===============================================================
+
+
+\begin{thebibliography}{9}
+
+\bibitem{siciliano2009}
+B.~Siciliano, L.~Sciavicco, L.~Villani and G.~Oriolo,
+\emph{Robotics: Modelling, Planning and Control}, Springer-Verlag, London, 2009.
+
+\bibitem{wampler1986}
+C.~W. Wampler,
+``Manipulator inverse kinematic solutions based on vector formulations and damped least-squares methods,''
+\emph{IEEE Transactions on Systems, Man, and Cybernetics}, vol.~SMC-16, no.~1, pp.~93--101, 1986.
+
+\bibitem{buss2009}
+S.~R. Buss,
+``Introduction to inverse kinematics with Jacobian transpose, pseudoinverse and damped least squares
+methods,'' technical report, Department of Mathematics, University of California, San Diego, 2009.
+
+\end{thebibliography}
+
+\end{document}

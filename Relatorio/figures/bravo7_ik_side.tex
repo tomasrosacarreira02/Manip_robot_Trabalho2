@@ -1,0 +1,87 @@
+% Side view (plane of the arm: x_1 horizontal, z_0 vertical) of the ideal arm (spherical wrist), used to derive
+% q_2 and q_3 in Section 4.1. Valid pose (q_3 = 125.5 deg, elbow above the line o_1-W). Not to scale; a_3 drawn longer. Compile: pdflatex bravo7_ik_side.tex
+\documentclass[tikz, border=4pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta, patterns, calc}
+\definecolor{linkcol}{RGB}{0,160,220}
+\definecolor{zcol}{RGB}{0,150,60}
+\definecolor{xcol}{RGB}{110,130,30}
+\definecolor{thetacol}{RGB}{120,50,160}
+\definecolor{dimcol}{RGB}{0,0,0}
+\definecolor{jointcol}{RGB}{200,0,0}
+\tikzset{
+  link/.style={linkcol, line width=1.4pt, line join=round, line cap=round},
+  axis/.style={xcol, line width=0.6pt, -{Stealth[length=2mm]}},
+  ref/.style={gray, thin, dash dot},
+  aux/.style={dimcol, thin, dashed},
+  dim/.style={dimcol, line width=0.5pt, {Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}},
+  ang/.style={thetacol, line width=0.6pt, -{Stealth[length=1.4mm]}},
+  pt/.style={circle, fill=black, inner sep=1.1pt},
+}
+% joint axis perpendicular to the page: into the page (cross) or out of the page (dot)
+\newcommand{\axisin}[1]{\draw[jointcol, line width=0.6pt, fill=white] #1 circle (0.14);
+  \draw[jointcol, line width=0.6pt] #1 ++(-0.1,-0.1) -- ++(0.2,0.2) #1 ++(-0.1,0.1) -- ++(0.2,-0.2);}
+\newcommand{\axisout}[1]{\draw[jointcol, line width=0.6pt, fill=white] #1 circle (0.14);
+  \fill[jointcol] #1 circle (0.04);}
+\begin{document}
+\begin{tikzpicture}[font=\small]
+\coordinate (O) at (0,0);
+\coordinate (S) at (0,2.04);          % top of link 1, height d_1
+\coordinate (o1) at (0.660,2.040);      % shoulder, J_2
+\coordinate (o2) at (2.729,5.623);    % elbow, J_3
+\coordinate (o3) at (3.462,5.941);    % after the step a_3 (drawn longer), start of the forearm (axis z_3 of J_4)
+\coordinate (W) at (4.598,3.324);     % wrist centre, d_4 along z_3 from o_3
+
+\fill[pattern=north east lines, pattern color=gray] (-0.7,-0.18) rectangle (0.7,0);
+\draw[thin] (-0.7,0) -- (0.7,0);
+\draw[axis] (0,0) -- (0,7.6) node[above] {$z_0$};
+\draw[ref] (o1) -- (3.6,2.04) node[right, xcol] {$x_1$};
+\draw[ref] (o2) -- ($(o2)+(60.0:1.5)$) node[above, gray] {$x_2$};  % extension of link 2
+
+\draw[link] (O) -- (S) -- (o1) -- (o2) -- (o3) -- (W);
+% coordinates of W in the plane of the arm: r along the horizontal axis, z_c along z_0
+\draw[axis] (0,0) -- (7.2,0);
+\draw[gray, thin, dotted] (W) -- (4.598,0) (W) -- (0,3.324);
+\draw[thin] (4.598,-0.1) -- (4.598,0.1) node[pos=0, below, inner sep=2pt, xcol] {$r$};
+\draw[thin] (-0.1,3.324) -- (0.1,3.324) node[pos=0, left, inner sep=2pt, xcol] {$z_c$};
+
+\draw[aux] (o1) -- (W) node[pos=0.55, below right, inner sep=1pt, dimcol] {$D$};
+\draw[aux] (o2) -- (W) node[pos=0.6, left, inner sep=2pt, dimcol] {$L_3$};
+
+% lengths
+\draw[dim] (-0.45,0) -- (-0.45,2.04) node[midway, left] {$d_1$};
+\draw[gray, thin, dotted] (-0.55,2.04) -- (S);
+\node[dimcol, above, inner sep=2pt] at (0.33,2.04) {$a_1$};
+\node[dimcol, left, inner sep=3pt] at ($(o1)!0.55!(o2)$) {$a_2$};
+\node[dimcol, anchor=south east, inner sep=1pt] at ($(o2)!0.6!(o3)$) {$a_3$};
+\node[dimcol, right, inner sep=3pt] at ($(o3)!0.45!(W)$) {$d_4$};
+% right angle at o_3 between a_3 (x_3) and d_4 (z_3)
+\draw[thin] (3.325,5.882) -- (3.385,5.744) -- (3.522,5.804);
+
+% angles at the shoulder (theta_2 is negative: z_1 points into the page)
+\draw[ang] ($(o1)+(0.9,0)$) arc[start angle=0, end angle=18.06, radius=0.9];
+\node[thetacol] at ($(o1)+(9.0:1.12)$) {$\gamma$};
+\draw[ang] ($(o1)+(18.06:1.5)$) arc[start angle=18.06, end angle=60.0, radius=1.5];
+\node[thetacol] at ($(o1)+(39.0:1.78)$) {$\theta_2'$};
+\draw[ang] ($(o1)+(0.55,0)$) arc[start angle=0, end angle=60.0, radius=0.55];
+\node[thetacol] at ($(o1)+(105:0.72)$) {$-\theta_2$};
+% angles at the elbow, all clockwise about z_2: x_2 -(theta_3)-> a_3 -(theta_3')-> L_3 -(beta)-> back to o_1,
+% so theta_3 + theta_3' + beta = pi
+\draw[ang] ($(o2)+(60.0:0.55)$) arc[start angle=60.0, end angle=23.45, radius=0.55];
+\node[thetacol] at ($(o2)+(44:0.92)$) {$\theta_3$};
+\draw[ang] ($(o2)+(23.45:0.35)$) arc[start angle=23.45, end angle=-50.89, radius=0.35];
+\node[thetacol] at ($(o2)+(-14:0.6)$) {$\theta_3'$};
+\draw[ang] ($(o2)+(-50.89:0.7)$) arc[start angle=-50.89, end angle=-120.0, radius=0.7];
+\node[thetacol] at ($(o2)+(-86:0.95)$) {$\beta$};
+
+\axisin{(o1)} \axisin{(o2)}
+\node[jointcol, below right, inner sep=4pt] at (o1) {$z_1$};
+\node[jointcol, left, inner sep=6pt] at (o2) {$z_2$};
+\node[pt] at (W) {};
+\node[anchor=west, align=left, inner sep=4pt] at (W) {$W\,(x_c, y_c, z_c)$\\[-1pt] $= o_4 = o_5$};
+\node[anchor=south west, inner sep=2pt] at (0.08,0.02) {$o_0$};
+\node[right, inner sep=3pt] at (o3) {$o_3$};
+\node[below left, inner sep=3pt] at (o1) {$o_1$};
+\node at ($(o2)+(128:0.5)$) {$o_2$};
+\end{tikzpicture}
+\end{document}

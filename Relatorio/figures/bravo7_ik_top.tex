@@ -1,0 +1,65 @@
+% Top view (plane x_0-y_0) of the ideal arm (spherical wrist: a_4 = a_5 = d_5 = 0), used to derive q_1 in Section 4.1.
+% Not to scale; the lateral offset d_3 is exaggerated. Compile: pdflatex bravo7_ik_top.tex
+\documentclass[tikz, border=4pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta, patterns, calc}
+\definecolor{linkcol}{RGB}{0,160,220}
+\definecolor{zcol}{RGB}{0,150,60}
+\definecolor{xcol}{RGB}{110,130,30}
+\definecolor{thetacol}{RGB}{120,50,160}
+\definecolor{dimcol}{RGB}{0,0,0}
+\definecolor{jointcol}{RGB}{200,0,0}
+\tikzset{
+  link/.style={linkcol, line width=1.4pt, line join=round, line cap=round},
+  axis/.style={xcol, line width=0.6pt, -{Stealth[length=2mm]}},
+  ref/.style={gray, thin, dash dot},
+  aux/.style={dimcol, thin, dashed},
+  dim/.style={dimcol, line width=0.5pt, {Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}},
+  ang/.style={thetacol, line width=0.6pt, -{Stealth[length=1.4mm]}},
+  pt/.style={circle, fill=black, inner sep=1.1pt},
+}
+% joint axis perpendicular to the page: into the page (cross) or out of the page (dot)
+\newcommand{\axisin}[1]{\draw[jointcol, line width=0.6pt, fill=white] #1 circle (0.14);
+  \draw[jointcol, line width=0.6pt] #1 ++(-0.1,-0.1) -- ++(0.2,0.2) #1 ++(-0.1,0.1) -- ++(0.2,-0.2);}
+\newcommand{\axisout}[1]{\draw[jointcol, line width=0.6pt, fill=white] #1 circle (0.14);
+  \fill[jointcol] #1 circle (0.04);}
+\begin{document}
+\begin{tikzpicture}[font=\small]
+\coordinate (O) at (0,0);
+\coordinate (E) at (1.032,1.474);     % elbow projected on the arm plane
+\coordinate (E2) at (1.605,1.072);    % after the lateral offset d_3
+\coordinate (F) at (2.294,3.277);     % foot of W on the arm plane, distance r from z_0
+\coordinate (W) at (2.867,2.875);     % wrist centre (x_c, y_c)
+
+\draw[axis] (O) -- (5,0) node[right] {$x_0$};
+\draw[axis] (O) -- (0,4.6) node[above] {$y_0$};
+\draw[ref] (O) -- (2.982,4.259) node[above right, gray] {plane of the arm ($x_1$)};
+\draw[link] (O) -- (E) -- (E2) -- (W);
+\draw[aux] (O) -- (W) node[pos=0.6, above left, inner sep=1pt, dimcol] {$d$};
+\draw[gray, thin, dotted] (E2) -- ($(E2)!-0.15!(W)$) (F) -- (W);
+% right angle at F
+\draw[thin] (2.168,3.097) -- (2.348,2.971) -- (2.474,3.151);
+
+% distance r of W from z_0, measured along the plane of the arm
+\draw[dim] (-0.369,0.258) -- (1.925,3.535) node[midway, above left, inner sep=1pt] {$r$};
+\draw[gray, thin, dotted] (O) -- (-0.369,0.258) (F) -- (1.925,3.535);
+% lateral offset d_3: where it happens (elbow) and seen at W
+\draw[gray, thin, dotted] (E) -- (0.881,1.258) (E2) -- (1.454,0.856);
+\draw[dim] (0.906,1.294) -- (1.479,0.892) node[pos=1, anchor=north west, inner sep=1pt] {$|d_3|$};
+\draw[gray, thin, dotted] (F) -- (2.523,3.605) (W) -- (3.096,3.203);
+\draw[dim] (2.466,3.523) -- (3.039,3.121) node[midway, above right, inner sep=1pt] {$|d_3|$};
+
+% angles
+\draw[ang] (0.75,0) arc[start angle=0, end angle=55, radius=0.75];
+\node[thetacol] at (30:0.98) {$\theta_1$};
+\draw[ang] (1.3,0) arc[start angle=0, end angle=45.1, radius=1.3];
+\node[thetacol] at (12:1.52) {$\theta$};
+\draw[ang] (45.1:3.0) arc[start angle=45.1, end angle=55, radius=3.0];
+\node[thetacol] at (50:3.35) {$\theta_1'$};
+
+\axisout{(O)}
+\node[zcol, below left] at (O) {$z_0$};
+\node[pt] at (W) {};
+\node[below right, inner sep=2pt] at (W) {$W\,(x_c, y_c)$};
+\end{tikzpicture}
+\end{document}
