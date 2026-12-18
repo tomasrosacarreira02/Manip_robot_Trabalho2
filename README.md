@@ -1,19 +1,25 @@
 # Robotic Manipulators 2026/2027 — Bravo 7 Forward and Inverse Kinematics
 
 Forward kinematics (FK), Jacobian and inverse kinematics (IK) of the Reach Robotics Bravo 7
-(6 revolute joints + gripper), applied in Isaac Sim to move the arm.
+(6 revolute joints + gripper), applied in Isaac Sim to move the arm along straight lines and circular arcs
+and to pick a tube from a table.
 
 ## Folder structure
 
 ```
 Trabalho2_Bravo7_FK_IK/
 ├── README.md
+├── USAGE.md               how to run the simulator and the GUI, suggested tests
+├── sim_test_cases.md      test cases in the simulator and results so far
 ├── urdf/bravo7_arm.urdf   arm URDF (joint origins, axes and limits)
-├── bravo7/                course code (written step by step)
+├── bravo7/                course code: DH, FK, Jacobian, IK, trajectories, pick-and-place, ROS 2 link
+├── scripts/               GUI (bravo7_gui.py) and offline debug checks
+├── simulator/             Isaac Sim scenes and start scripts (assets/ not in git)
+├── results/               CSV files written by the GUI
 ├── Relatorio/
 │   ├── main.tex           report (LaTeX)
 │   └── figures/
-└── _rascunho/             early draft code, kept for reference only (not part of the work)
+└── _rascunho/             early draft code, kept for reference only (not part of the work, not in git)
 ```
 
 ## Robot model
@@ -26,18 +32,20 @@ Trabalho2_Bravo7_FK_IK/
 
 ## Plan
 
-| Step | Topic | Status |
-|------|-------|--------|
-| 1 | Forward kinematics (from the URDF, numeric and symbolic) | to do |
-| 2 | Jacobian and manipulability | to do |
-| 3 | Approximate closed-form IK (spherical-wrist approximation) | to do |
-| 4 | Exact numerical IK (damped least squares, seeded by step 3) | to do |
-| 5 | Joint limits and number of solutions | to do |
-| 6 | Moving the arm in Isaac Sim | to do |
+| Step | Topic | Code | Report | Status |
+|------|-------|------|--------|--------|
+| 1 | Forward kinematics (classic DH, numeric) | `bravo7/fk.py` | Sec. 2 | done; validated in Isaac Sim, text of 2.3 Validation to write |
+| 2 | Geometric Jacobian | `bravo7/jacobian.py` | Sec. 3 | done (smallest singular value used by the IK and the paths) |
+| 3 | Approximate closed-form IK (ideal arm, wrist-centre correction) | `bravo7/ik.py` | Sec. 4.1, 4.2 | done |
+| 4 | Numerical IK refinement (damped least squares, seeded by step 3) | `bravo7/ik.py` | Sec. 4.3 | done; 4.4 Results to write |
+| 5 | Joint limits and singular / unreachable poses | `bravo7/ik.py` | Sec. 4.2 | done |
+| 6 | Straight-line and circular-arc trajectories | `bravo7/trajectory.py` | Sec. 5 | done; tested in Isaac Sim |
+| 7 | Pick-and-place of a tube in Isaac Sim | `bravo7/pick_place.py` | Sec. 6 | done; 6.2 Results to write |
+| 8 | GUI and ROS 2 link to the simulator | `scripts/bravo7_gui.py`, `bravo7/ros_io.py` | - | done (see `USAGE.md`) |
 
 ## Requirements
 
-- Python 3.12, NumPy, SymPy
+- Python 3.12, NumPy, Tkinter
 - Isaac Sim 6.2 + ROS 2 Jazzy (step 6), with the course scenes in `simulator/`
 
 ## How to run
