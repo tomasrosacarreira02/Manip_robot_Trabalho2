@@ -1,0 +1,28 @@
+#usda 1.0
+(
+    doc = """Test scene: the course scene without the table and the tube, so the arm can move freely (FK, Jacobian, IK,
+    trajectories). Everything else (arm, dummy tool, ROS 2 graph) comes from course_scene.usda."""
+    defaultPrim = "World"
+    endTimeCode = 1000000
+    metersPerUnit = 1
+    timeCodesPerSecond = 60
+    upAxis = "Z"
+    subLayers = [
+        @./course_scene.usda@
+    ]
+)
+
+over "World"
+{
+    over "Table" (
+        active = false
+    )
+    {
+    }
+
+    over "Tube" (
+        active = false
+    )
+    {
+    }
+}

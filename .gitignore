@@ -1,0 +1,27 @@
+# --- Python
+__pycache__/
+*.pyc
+
+# --- Simulator assets (~122 MB): Bravo 7 model (from the bravo7_maresye repository, redistribution license to
+# be confirmed), tube, and NVIDIA room textures. Kept only on this PC, see USAGE.md
+simulator/assets/
+
+# --- LaTeX build outputs (compile main.tex to get the PDF)
+Relatorio/*.pdf
+Relatorio/*.aux
+Relatorio/*.log
+Relatorio/*.out
+Relatorio/*.fls
+Relatorio/*.fdb_latexmk
+Relatorio/*.synctex.gz
+Relatorio/*.toc
+Relatorio/*.bbl
+Relatorio/*.blg
+
+# --- Early draft code, not part of the work
+_rascunho/
+
+# --- OS / editor files
+.vscode/
+.idea/
+.DS_Store
