@@ -1,8 +1,8 @@
 # Usage — Bravo 7 course simulator and GUI
 
 How to start the simulator, open the GUI and test each part of the work (FK, IK, paths, pick-and-place).
-All positions in mm and angles in deg, as typed in the GUI. The full list of test cases and the results so far
-are in `sim_test_cases.md`.
+All positions in mm and angles in deg, as typed in the GUI. The tests of the report are listed in
+`sim_test_cases.md`.
 
 ## 1. Requirements (already installed on this PC)
 
@@ -61,7 +61,7 @@ simulator the GUI still computes the FK and the IK.
 
 **Initial pose** (use it before every test, so that the tests can be compared):
 
-    q = (232, 41, 127, 152, 114, 263)  ->  TCP ~ (589.7, -242.3, 341.6) mm
+    q = (232, 41, 127, 152, 114, 263)  ->  TCP ~ (589.0, -241.2, 346.0) mm (P_0 of the report)
 
 Tab FK -> type the 6 values -> "Send to simulator". All joints are at least 40 deg from their limits, away from
 singular configurations. q = 0 is the arm upright (TCP ~ 976 mm above the base) and is singular (q5 = 0).
@@ -76,7 +76,7 @@ compares the FK with the TCP measured in the simulator). "Use measured q" copies
 
 | Test | q (deg) | Expected |
 |---|---|---|
-| Initial pose | (232, 41, 127, 152, 114, 263) | TCP ~ (589.7, -242.3, 341.6) |
+| Initial pose | (232, 41, 127, 152, 114, 263) | TCP ~ (589.0, -241.2, 346.0) |
 | Upright | (0, 0, 0, 0, 0, 0) | TCP ~ (2.5, -0.1, 975.6) |
 
 ### Batch (free scene)
@@ -93,19 +93,18 @@ Suggested: N = 10, seed 0, margin 5 deg, "Upper hemisphere" checked (keeps the g
 
 ### Path — straight lines and arcs (free scene)
 Before each test: initial pose -> tab Path -> "Use current TCP" (fills P_i, P_f, C and the axes with the current
-TCP) -> change only the field of the test. Keep "Start at the current TCP" checked and "Keep the current
-orientation" unless the test says otherwise. V_nom = 50 mm/s, K_n = 1, K_o = 1.
+TCP, P_0) -> change only the fields of the test. Keep "Start at the current TCP" checked and "Keep the current
+orientation" unless the test says otherwise. V_nom = 50 mm/s, K_o = 1. These are the tests of Sections 5.1.5 and
+5.2.5 of the report (details in `sim_test_cases.md`).
 
-| Test | Button | Change (from "Use current TCP") | Expected |
+| Test | Button | Change (from "Use current TCP") | K_n |
 |---|---|---|---|
-| Line y | Run line | P_f: y - 200 | 20 cm line, deviation ~1-2 mm |
-| Line x | Run line | P_f: x + 200 | arm stretches (sigma_min ~ 0.06) |
-| Line z | Run line | P_f: z - 150 | going down, as in the pick approach |
-| Rotate | Run line | P_f: y - 200, "Rotate ... 30 deg about z" | TCP on the line while the tool turns |
-| Horizontal circle | Run arc | C: x + 80, n = (0 0 1), alpha = 360 | circle of radius 80 |
-| Vertical circle | Run arc | C: y - 80, n = (1 0 0), alpha = 360 | circle facing the base |
-| Tilted circle | Run arc | C: x + 80, n = (0 1 1), alpha = 360 | circle tilted 45 deg |
-| Start off the path | Run arc | uncheck "Start at the current TCP"; P_i: x + 20; C: x + 20, y - 80; n = (1 0 0); alpha = 180 | the trail joins the half circle |
+| L1, L2, L3 | Run line | P_f = P_0 + (150, -100, -100) | 0, 1, 5 |
+| L4 | Run line | as L3, "Rotate ... 30 deg about z" | 5 |
+| L5, L6, L7 | Run line | as L1, uncheck "Start at the current TCP", P_i = P_0 + (-20, 40, -40) | 1, 5, 3 |
+| C1, C2, C3 | Run arc | C = P_0 + (56.6, -56.4, 0), n = (1 1 1), alpha = 360 | 0, 1, 5 |
+| C4 | Run arc | as C3, "Rotate ... 30 deg about z" | 5 |
+| C5, C6, C7 | Run arc | as C1, uncheck "Start at the current TCP", P_i = P_0 + (28.9, 28.9, 28.9), C = P_0 + (85.5, -27.5, 28.9) | 1, 5, 3 |
 
 Rules for the arcs:
 - P_i must be in the plane of the circle: (P_i - C) . n = 0 (1 mm tolerance), otherwise "P_i not in the plane"
@@ -127,15 +126,17 @@ of the arm**: open the gripper -> joint-space motion to the pre-grasp (5 cm abov
 
 1. "Reset the scene" (optional): tube back on the table, arm at q = 0 (upright). The pick can start from there,
    or first send the initial pose in tab FK.
-2. "Tube of the scene" checked: P_g = (449, 1, -229) mm, a = (0, 0.087, -0.996), t = (1, 0, 0), d_a = 50 mm
-   (a is tilted 5 deg: straight down puts J4 at its limit, 0 deg).
+2. "Tube of the scene" checked: P_g = (449, 1, -229) mm, a = (0, 0.087, -0.996), t = (1, 0, 0)
+   (a is tilted 5 deg: straight down puts J4 at its limit, 0 deg). The report uses d_a = 100 mm: type it in the
+   field "d_a" (the default is 50 mm).
 3. Final pose: by default the pose at the start of the task. Suggested variants:
 
-| Test | Final position | Final orientation | Expected |
+| Test | Start pose | Final position | Final orientation |
 |---|---|---|---|
-| P1 | Initial position | Initial orientation | back to the start pose, tube in the gripper |
-| P2 | P_end = (450, -250, 200) | Initial orientation | tube carried to the side |
-| P3 | P_end = (450, -250, 200) | Rotate 30 deg about z | same point, tool turned 30 deg |
+| P1 | initial pose (tab FK) | initial position | initial orientation |
+| P2 | initial pose | P_end = (450, -250, 200) | initial orientation |
+| P3 | initial pose | P_end = (450, -250, 200) | rotate 30 deg about z |
+| P4 | q = 0 (after "Reset the scene") | initial position | initial orientation |
 
 4. "Run pick-and-place". The text box shows "Task: done" or the step that failed. The approach and retreat are
    saved as `results/pick_*_approach.csv` and `results/pick_*_retreat.csv`.

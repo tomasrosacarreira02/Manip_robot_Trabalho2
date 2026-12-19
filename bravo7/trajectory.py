@@ -117,7 +117,7 @@ def angular_velocity(R_d, q, k_o=K_O, omega_nom=np.zeros(3)):
     # Orientation error e_o, computed with R_d as the desired orientation
     T_d = np.eye(4)
     T_d[:3, :3] = R_d
-    #error in orientation as we done in ik (T_d desired and q the real)
+    #error in orientation as done in the IK (T_d desired and q the real)
     e_o = pose_error_vector(T_d, q)[3:]
     # omega = omega_nom + K_o e_o
     return omega_nom + k_o * e_o
@@ -225,10 +225,10 @@ def follow_line(arm, P_f, R_f=None, P_i=None, v_nom=V_NOM, k_n=K_N, k_o=K_O, dt=
         else:
             # Final phase (Section 5.1.4). Stop when the TCP is at P_f and the orientation error is below 0.1 deg
             e_o = pose_error_vector(T_f, q)[3:]
-            if np.linalg.norm(P_f - P_r) < pf_thresh and np.linalg.norm(e_o) < ORIENT_THRESH: #The trajectory complety and succefully done
+            if np.linalg.norm(P_f - P_r) < pf_thresh and np.linalg.norm(e_o) < ORIENT_THRESH: #The trajectory completely and successfully done
                 log["end"] = "reached"
                 break
-            if t - t_final > FINAL_TIME_MAX: #Took to long
+            if t - t_final > FINAL_TIME_MAX: #Took too long
                 log["end"] = "not settled"
                 break
             # v = K_n (P_f - P_r) and omega = K_o e_o, with e_o between R_f and R(q)
