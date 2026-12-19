@@ -177,6 +177,11 @@ class Bravo7ROS:
         on = False stops it (the trail stays visible)."""
         self._trail_pub.publish(Bool(data=bool(on)))
 
+    def clear_trail(self):
+        """Erase the trail of the TCP in the simulator without drawing a new one (start, then stop at once)."""
+        self.set_trail(True)
+        self.set_trail(False)
+
     def reset_simulation(self, timeout=10.0):
         """Put the scene of the simulator back to its initial state (stop and play): objects at their initial
         poses, arm at q = 0. Needs the package ros-jazzy-simulation-interfaces. Raises RuntimeError on failure."""
