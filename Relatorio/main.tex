@@ -15,6 +15,7 @@
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 \usepackage{xurl}           % long URLs can break at any character
+\usepackage{float}          % [H]: figure exactly where it is in the text
 
 \lstset{
   language=Python,
@@ -49,14 +50,14 @@ fully operational and could not be used for tests.
 
 \begin{figure}[htbp]
   \centering
-  \begin{subfigure}[b]{0.48\textwidth}
+  \begin{subfigure}[b]{0.4\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/bravo7_isaac.png}
     \caption{Simulated manipulator (Isaac Sim).}
     \label{fig:bravo7_isaac}
   \end{subfigure}
   \hfill
-  \begin{subfigure}[b]{0.48\textwidth}
+  \begin{subfigure}[b]{0.4\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/EiH_1.png}
     \caption{Real manipulator.}
@@ -542,7 +543,7 @@ Joining the three equations,
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.75\textwidth]{figures/bravo7_ik_side.pdf}
+  \includegraphics[width=0.7\textwidth]{figures/bravo7_ik_side.pdf}
   \caption{Side view (plane of the arm) of the ideal arm, used to obtain $q_2$ and $q_3$. Not to scale.}
   \label{fig:ik_side}
 \end{figure}
@@ -983,7 +984,7 @@ then starts away from the line, and the term $K_n\,\vec{u}_n$ of the linear velo
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.55\textwidth]{figures/bravo7_line.pdf}
+  \includegraphics[width=0.5\textwidth]{figures/bravo7_line.pdf}
   \caption{Quantities used in the straight-line motion of the TCP.}
   \label{fig:line}
 \end{figure}
@@ -1175,18 +1176,6 @@ simulator in Figures~\ref{fig:line_results_a} and~\ref{fig:line_results_b}.
   \label{fig:line_results_a}
 \end{figure}
 
-The correction term reduces the deviation from the line: from \SI{6.10}{mm} without correction (L1) to
-\SI{1.70}{mm} with $K_n = 1$ (L2) and \SI{0.59}{mm} with $K_n = 5$ (L3). Without correction, the final phase
-cannot correct the error either, since $v = K_n (P_f - P_r) = 0$, and L1 ends as not settled, \SI{10.09}{mm} from
-$P_f$. The rotation of the tool (L4) does not change the deviation from the line, \SI{0.92}{mm}, and the orientation
-error stays below $1.5^\circ$ during the rotation and ends at $0.09^\circ$. When the TCP starts away from the line
-(L5 to L7), the correction brings it to the line. With $K_n = 1$, the deviation decays as expected from $v = K_n
-\vec{u}_n$, by a factor $e$ in \SI{1}{s} ($1/K_n$), from \SI{52.6}{mm} to \SI{18.3}{mm}. With $K_n = 5$ the TCP
-reaches the line in \SI{0.4}{s} but overshoots it, up to \SI{9.8}{mm}, since the joints do not follow such a fast
-correction (Figure~\ref{fig:line_results_b}). $K_n = 3$ is a compromise: the deviation is below \SI{1}{mm} after
-\SI{0.7}{s}, with an overshoot of \SI{4}{mm}. In all tests that end at $P_f$, the final error is below
-$P_{f,\text{thresh}} = \SI{2}{mm}$, which supports the validity of the method.
-
 \begin{figure}[htbp]
   \centering
   \begin{subfigure}[b]{0.32\textwidth}
@@ -1207,6 +1196,20 @@ $P_{f,\text{thresh}} = \SI{2}{mm}$, which supports the validity of the method.
            The TCP starts at the upper end of the trail.}
   \label{fig:line_results_b}
 \end{figure}
+
+The correction term reduces the deviation from the line: from \SI{6.10}{mm} without correction (L1) to
+\SI{1.70}{mm} with $K_n = 1$ (L2) and \SI{0.59}{mm} with $K_n = 5$ (L3). Without correction, the final phase
+cannot correct the error either, since $v = K_n (P_f - P_r) = 0$, and L1 ends as not settled, \SI{10.09}{mm} from
+$P_f$. The rotation of the tool (L4) does not change the deviation from the line, \SI{0.92}{mm}, and the orientation
+error stays below $1.5^\circ$ during the rotation and ends at $0.09^\circ$. When the TCP starts away from the line
+(L5 to L7), the correction brings it to the line. With $K_n = 1$, the deviation decays as expected from $v = K_n
+\vec{u}_n$, by a factor $e$ in \SI{1}{s} ($1/K_n$), from \SI{52.6}{mm} to \SI{18.3}{mm}. With $K_n = 5$ the TCP
+reaches the line in \SI{0.4}{s} but overshoots it, up to \SI{9.8}{mm}, since the joints do not follow such a fast
+correction (Figure~\ref{fig:line_results_b}). $K_n = 3$ is a compromise: the deviation is below \SI{1}{mm} after
+\SI{0.7}{s}, with an overshoot of \SI{4}{mm}. In all tests that end at $P_f$, the final error is below
+$P_{f,\text{thresh}} = \SI{2}{mm}$, which supports the validity of the method.
+
+
 
 
 
@@ -1235,7 +1238,7 @@ and the quantities used to compensate deviations are shown in grey:
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.55\textwidth]{figures/bravo7_circle.pdf}
+  \includegraphics[width=0.5\textwidth]{figures/bravo7_circle.pdf}
   \caption{Quantities used in the circular-arc motion of the TCP, in the plane of the circle ($\vec{n}$ points out of
   the page).}
   \label{fig:circle}
@@ -1551,7 +1554,7 @@ holding the tube, with the desired final pose $(P_{end}, R_{end})$, as in Sectio
 $e_p = \|P_{end} - p_{sim}\|$ and $e_R = \angle\left(R_{end} R_{sim}^T\right)$. The results are given in
 Table~\ref{tab:pick_results}, and the final pose of each test in Figure~\ref{fig:pick_results}.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Results of the pick-and-place in Isaac Sim: deviation from the line in the approach and in the retreat,
            error of the final pose, holding the tube, and whether the tube was held until the end.}
@@ -1572,7 +1575,19 @@ Table~\ref{tab:pick_results}, and the final pose of each test in Figure~\ref{fig
   \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+
+All four tasks ended as done, and the tube was held until the end (Figure~\ref{fig:pick_results}), also in P4,
+which starts and ends at the singular configuration $q = 0$. The approach and the retreat are almost the same in
+the four tests, since from the pre-grasp pose the motion does not depend on the start pose. In the approach, the
+deviation is at most \SI{1.60}{mm}. In the retreat, it is about 3.5 times larger, up to \SI{5.42}{mm}, since the
+arm now carries the tube of \SI{0.5}{kg} and the TCP is pushed when the gripper closes. The load also increases the
+error of the final pose: in P1 to P3, the TCP ends 7.7 to \SI{8.3}{mm} and 1.3 to $1.5^\circ$ from the desired
+pose, mostly in $z_0$, against the 1 to \SI{2}{mm} and $0.2^\circ$ of the positioning error without load
+(Table~\ref{tab:fk_validation}). In P4, with the arm upright, the weight of the tube is along the links and loads
+the joints little, and the error is only \SI{0.18}{mm}. Carrying a load is therefore harder for the joint
+controller, and the error of the final pose depends on the configuration of the arm.
+
+\begin{figure}[H]
   \centering
   \begin{subfigure}[b]{0.48\textwidth}
     \includegraphics[width=\textwidth]{figures/pick/P1.jpg}
@@ -1598,16 +1613,6 @@ Table~\ref{tab:pick_results}, and the final pose of each test in Figure~\ref{fig
   \label{fig:pick_results}
 \end{figure}
 
-All four tasks ended as done, and the tube was held until the end (Figure~\ref{fig:pick_results}), also in P4,
-which starts and ends at the singular configuration $q = 0$. The approach and the retreat are almost the same in
-the four tests, since from the pre-grasp pose the motion does not depend on the start pose. In the approach, the
-deviation is at most \SI{1.60}{mm}. In the retreat, it is about 3.5 times larger, up to \SI{5.42}{mm}, since the
-arm now carries the tube of \SI{0.5}{kg} and the TCP is pushed when the gripper closes. The load also increases the
-error of the final pose: in P1 to P3, the TCP ends 7.7 to \SI{8.3}{mm} and 1.3 to $1.5^\circ$ from the desired
-pose, mostly in $z_0$, against the 1 to \SI{2}{mm} and $0.2^\circ$ of the positioning error without load
-(Table~\ref{tab:fk_validation}). In P4, with the arm upright, the weight of the tube is along the links and loads
-the joints little, and the error is only \SI{0.18}{mm}. Carrying a load is therefore harder for the joint
-controller, and the error of the final pose depends on the configuration of the arm.
 
 
 
