@@ -39,7 +39,7 @@ def wrist_centre(T_d):
 
 
 #theta_1, theta_2, theta_3 (rad) of the ideal arm that place the wrist centre at W.
-#Returns None if W is too close to the axis z_0 (Table 4).
+#Returns None if W is too close to the axis z_0 (Table 5).
 def position_angles(W):
     x_c, y_c, z_c = W
     a1, a2 = A[0], A[1]
@@ -120,7 +120,7 @@ def wrap_angles(q):
 
 
 #Joint angles q (6 values, rad) of the ideal arm that place the wrist centre at W with the tool orientation R_d
-#(equations of J1 ... J6, Section 4.1). Returns None if W is too close to the axis z_0 (Table 4).
+#(equations of J1 ... J6, Section 4.1). Returns None if W is too close to the axis z_0 (Table 5).
 def ideal_arm_angles(W, R_d):
     # theta_1, theta_2, theta_3
     theta123 = position_angles(W)
@@ -138,7 +138,7 @@ def ideal_arm_angles(W, R_d):
 
 #Approximate closed-form solution q_0 (6 values, rad) of Section 4.1 for the desired pose of the tool T_d (4x4),
 #with one correction of the wrist centre for the wrist offsets a_4 and a_5.
-#Returns None if the pose cannot be reached (Table 4).
+#Returns None if the pose cannot be reached (Table 5).
 def ik_closed_form(T_d):
     # Wrist centre W from the desired pose, R_d is the rotation part of T_d
     W = wrist_centre(T_d)
@@ -153,7 +153,7 @@ def ik_closed_form(T_d):
     #Extract the ideal values
     o3, z3 = f_k[3][:3, 3], f_k[3][:3, 2]
     o5 = f_k[5][:3, 3]
-    #Calculate the diference between the real wrist and the ideal one to improve the initial guess
+    #Calculate the difference between the real wrist and the ideal one to improve the initial guess
     Delta = o5 - (o3 + D[3] * z3)
     # Second solution of the ideal arm, for W' = W - Delta, so that the real o_5 falls on W
     q_corrected = ideal_arm_angles(W - Delta, R_d)
@@ -226,7 +226,7 @@ def ik(T_d):
     q, converged, n = ik_refine(T_d, q0)
     if not converged:
         return None, "unreachable", None
-    # Joint limits (Table 4)
+    # Joint limits (Table 5)
     if np.any(q < Q_MIN - LIMIT_TOL) or np.any(q > Q_MAX + LIMIT_TOL):
         return None, "outside joint limits", None
     # Singular configurations: smallest singular value of J (Section 4.2)

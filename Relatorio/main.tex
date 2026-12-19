@@ -5,6 +5,7 @@
 % ---------------------------------------------------------------
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage{lmodern}        % vector fonts (sharp at any zoom)
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{graphicx}       % figures (also inserts single pages of a PDF)
 \usepackage{subcaption}     % side-by-side figures
@@ -26,13 +27,41 @@
   breaklines=true, columns=fullflexible
 }
 
-\title{Robotic Manipulators 2026/2027 \\ Practical Assignment 2 -- Reach Bravo 7 Manipulator}
-\author{Tomás Carreira}
+\title{Robotic Manipulators 2026/2027 \\ Assignment 2 -- Reach Bravo 7 Manipulator}
+\author{Tomás Rosa Carreira}
 \date{December 2026}
 
 \begin{document}
 
-\maketitle
+% Cover, adapted from the title page of the MEEC/FEUP template (feupteses.sty)
+\pagenumbering{Alph}   % own page numbers for the cover (no clash of PDF links with page 1)
+\begin{titlepage}
+  \centering
+  \vspace*{-15mm}
+  {\Large\textsc{Faculdade de Engenharia da Universidade do Porto}\par}
+  \vspace{30mm}
+  {\Huge\bfseries Assignment 2\\[2mm] Reach Bravo~7 Manipulator\par}
+  \vspace{10mm}
+  {\Large\bfseries Tomás Rosa Carreira\par}
+    \vspace{3mm}
+  {\large up202007783\par}
+  \vfill
+  \includegraphics[width=72mm]{figures/uporto-feup.pdf}
+  \vfill
+  {\large Robotic Manipulators 2026/2027\par}
+  \vspace{2mm}
+  {\large Programa Doutoral em Engenharia Eletrotécnica e de Computadores\par}
+  \vspace{2mm}
+  {\large Professor: Prof.\ Paulo Gomes da Costa\par}
+  \vspace{10mm}  
+  \vspace{10mm}
+  December 2026
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
 
 % ===============================================================
 \section{Introduction}
@@ -59,7 +88,7 @@ fully operational and could not be used for tests.
   \hfill
   \begin{subfigure}[b]{0.4\textwidth}
     \centering
-    \includegraphics[width=\textwidth]{figures/EiH_1.png}
+    \includegraphics[width=\textwidth]{figures/EiH_1.jpg}
     \caption{Real manipulator.}
     \label{fig:bravo7_real}
   \end{subfigure}
@@ -127,7 +156,7 @@ rotation is applied whenever poses are exchanged with the simulator.
 \label{sec:fk}
 % ===============================================================
 
-For the SCARA of Assignment~1, I obtained the forward kinematics geometrically, by projecting the links
+In Assignment~1, the forward kinematics of the SCARA was obtained geometrically, by projecting the links
 onto the top and lateral views. For the Bravo~7 this approach is impractical, since its six joint axes have
 different directions and do not intersect. The forward kinematics is therefore obtained with the classic
 Denavit-Hartenberg (DH) convention. Section~\ref{sec:dh_frames} presents the kinematic structure and the
@@ -313,7 +342,11 @@ of the TCP in the simulator:
 \begin{equation}
   e_{p,c} = \|p_{sim} - p_c\|, \qquad e_{R,c} = \angle\left(R_{sim} R_c^T\right).
 \end{equation}
-The results are given in Table~\ref{tab:fk_validation}.
+The results are given in Table~\ref{tab:fk_validation}. In the worst case, the FK error is \SI{0.082}{mm} and $0.0053^\circ$, and on average \SI{0.048}{mm} and
+$0.0037^\circ$, which supports the validity of the DH model. The positioning error is larger, \SI{1.96}{mm} and
+$0.197^\circ$ in the worst case and \SI{0.75}{mm} and $0.090^\circ$ on average, since the joints of the simulator
+stop up to $0.1^\circ$ away from the commanded angles. It comes from the joint controller, not from the model.
+
 
 \begin{table}[htbp]
   \centering
@@ -342,10 +375,6 @@ The results are given in Table~\ref{tab:fk_validation}.
   \end{tabular}
 \end{table}
 
-In the worst case, the FK error is \SI{0.082}{mm} and $0.0053^\circ$, and on average \SI{0.048}{mm} and
-$0.0037^\circ$, which supports the validity of the DH model. The positioning error is larger, \SI{1.96}{mm} and
-$0.197^\circ$ in the worst case and \SI{0.75}{mm} and $0.090^\circ$ on average, since the joints of the simulator
-stop up to $0.1^\circ$ away from the commanded angles. It comes from the joint controller, not from the model.
 
 
 % ===============================================================
@@ -377,7 +406,7 @@ Column $\mathbf{j}_i$ is the contribution of joint $J_i$ and depends on its type
 
 All six joints of the Bravo~7 are revolute, so only the first case is used.
 Both $z_{i-1}^0$ (unit vector along the axis of joint $i$) and $o_{i-1}^0$ (position of the origin of frame $i-1$, which lies
-        on the axis of joint) are read from the transformation of frame $i-1$ (Section~\ref{sec:fk_matrices}):
+        on the axis of joint $J_i$) are read from the transformation of frame $i-1$ (Section~\ref{sec:fk_matrices}):
 \begin{equation}
   T_{i-1}^0 = A_1 \cdots A_{i-1} =
   \begin{bmatrix} R_{i-1}^0 & o_{i-1}^0 \\ 0 & 1 \end{bmatrix} =
@@ -385,12 +414,12 @@ Both $z_{i-1}^0$ (unit vector along the axis of joint $i$) and $o_{i-1}^0$ (posi
   \qquad T_0^0 = I_4 ,
   \label{eq:jac_frames}
 \end{equation}
-that is, $z_{i-1}^0$ is the third column and $o_{i-1}^0$ the fourth column of $T_{i-1}^0$ (excluding always the last row).
+that is, $z_{i-1}^0$ is the third column and $o_{i-1}^0$ the fourth column of $T_{i-1}^0$ (without the last row).
 Since $\theta_i = \delta_i + q_i$ with $\delta_i$ constant, $\partial\theta_i/\partial q_i = 1$ and, by the
 chain rule, the Jacobian with respect to $q$ equals the Jacobian with respect to $\theta$.
 
 Written out symbolically for six joints, the columns would be very long expressions, and they are not
-computed that way. The implementation follows the procedure for each configuration $q$: it computes
+computed that way. The implementation follows this procedure for each configuration $q$: it computes
 $T_0^0(q), \dots, T_6^0(q)$ with the forward kinematics, reads $z_{i-1}^0$ and $o_{i-1}^0$ from their third
 and fourth columns and applies Equation~\eqref{eq:jac_col}. The procedure is illustrated below at the zero
 configuration, $q = 0$, with the matrices obtained in the same way. Positions are in mm.
@@ -543,7 +572,7 @@ Joining the three equations,
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.7\textwidth]{figures/bravo7_ik_side.pdf}
+  \includegraphics[width=0.565\textwidth]{figures/bravo7_ik_side.pdf}
   \caption{Side view (plane of the arm) of the ideal arm, used to obtain $q_2$ and $q_3$. Not to scale.}
   \label{fig:ik_side}
 \end{figure}
@@ -561,7 +590,7 @@ has the length $D$ and makes the angle $\gamma$ with $x_1$:
   \qquad
   \gamma = \operatorname{atan2}(z_c - d_1,\, r - a_1).
 \end{equation}
-In the plane of the arm, $o_2$ and $W$ are joined by $L_3$, wich is obtain by:
+In the plane of the arm, $o_2$ and $W$ are joined by $L_3$, which is given by:
 \begin{equation}
   L_3 = \sqrt{a_3^2 + d_4^2} .
 \end{equation}
@@ -582,7 +611,7 @@ above $x_1$ is $-\theta_2$. From Figure~\ref{fig:ik_side}, $-\theta_2 = \gamma +
 \end{equation}
 This is the solution with link 2 above the line from $o_1$ to $W$, as drawn. The second solution, with
 link 2 below that line, would need $J_3$ to bend the forearm the other way,
-which its joint limits ($0 \le q_3 \le 180^\circ$) allow only with the arm almost stretched. So that configuration it is therefore
+which its joint limits ($0 \le q_3 \le 180^\circ$) allow only with the arm almost stretched. That configuration is therefore
 not used.
 
 \noindent\textbf{Joint $J_3$ (side view).} Around the elbow $o_2$ (Figure~\ref{fig:ik_side}), three angles,
@@ -765,7 +794,7 @@ initial guess $q_0$ of Section~\ref{sec:ik_numeric}.
 
 \noindent\textbf{Unreachable poses.} The inverse kinematics has no solution when no joint angles place the
 tool at the desired pose. With the equations of Section~\ref{sec:ik_analytic}, this happens in the cases of
-Table~\ref{tab:ik_unreachable}; in the first two, the argument of an $\arccos$ or $\arcsin$ is outside $[-1, 1]$.
+Table~\ref{tab:ik_unreachable}. In the first two, the argument of an $\arccos$ or $\arcsin$ is outside $[-1, 1]$.
 The first condition is, however, the reach of the ideal arm. In the real arm, the wrist offsets $a_4$ and
 $a_5$ move $W$ away from the axis $z_3$, and the arm can reach farther. A pose with $D > a_2 + L_3$ or
 $D < |a_2 - L_3|$ is therefore not rejected: the arguments of the $\arccos$ of $\theta_2'$ and $\beta$ are limited
@@ -795,7 +824,7 @@ joint angles are no longer unique. Singular configurations are detected from $\m
 smallest singular value, and the numerical refinement of Section~\ref{sec:ik_numeric} is built to remain
 stable near them. Physically, the Bravo~7 has three of them: at the elbow, with links 2 and 3 stretched, at
 the shoulder, with $W$ beside the axis $z_0$, where rotating $J_1$ moves $W$ in the plane of the arm, as $J_2$
-and $J_3$ already do and at the wrist, with $q_5 = 0$, where the axes of $J_4$ and $J_6$ are aligned.
+and $J_3$ already do, and at the wrist, with $q_5 = 0$, where the axes of $J_4$ and $J_6$ are aligned.
 
 \subsection{Numerical Refinement}
 \label{sec:ik_numeric}
@@ -845,8 +874,8 @@ motion equals the error,
   \label{eq:ik_newton}
 \end{equation}
 and updating $q$ with $q + \Delta q$ reduces the error at each iteration. This is the Newton method. It fails
-near the singular configurations of Section~\ref{sec:ik_special}: there $\mathbf{J}$ has a very small singular
-value, $\mathbf{J}^{-1}$ has very large entries, and even a small error gives a very large $\Delta q$, which can
+near the singular configurations: the $\mathbf{J}$ has a very small singular
+value, $\mathbf{J}^{-1}$ has very large entries, and even a small error gives a large $\Delta q$, which can
 throw the arm far from the solution.
 
 \medskip
@@ -867,41 +896,37 @@ $\lambda^2 \|\Delta q\|^2$ penalises large steps. Far from singular configuratio
 the penalty has little effect, and the DLS step is close to the Newton step. Near a singular configuration,
 the Newton step would be very large, and the penalty keeps it bounded~\cite[Section~6]{buss2009}. The damping
 constant must be large enough to keep the steps bounded near singularities, and small enough not to slow down
-the convergence elsewhere; its value is given in
+the convergence elsewhere. Its value is given in
 Section~\ref{sec:ik_results}.
 
 \medskip
 \noindent\textbf{Algorithm.} The refinement is:
 \begin{enumerate}
-  \item start from $q = q_0$, the closed-form solution of Section~\ref{sec:ik_analytic} with the correction of
+  \item Start from $q = q_0$, the closed-form solution of Section~\ref{sec:ik_analytic} with the correction of
         the wrist centre;
-  \item Apply the Foward Kinematics to obtain the exact current position and orientation;
-  \item compute $p(q)$, $R(q)$ and the errors. Stop if $\|e_p\| < \varepsilon_p$ (threshold for position) and $\|e_o\| < \varepsilon_o$ (threshold for orientation);
-  \item compute $\mathbf{J}(q)$ and consequently $\Delta q$ with using Equation~\eqref{eq:ik_dls}, and update $q$ with $q + \Delta q$;
-  \item repeat from step 2, up to $N_{\max}$ iterations; if the error is still above the tolerances, report
+  \item Compute $p(q)$ and $R(q)$ with the forward kinematics, and the errors. Stop if $\|e_p\| < \varepsilon_p$ (threshold for position) and $\|e_o\| < \varepsilon_o$ (threshold for orientation);
+  \item Compute $\mathbf{J}(q)$ and consequently $\Delta q$ using Equation~\eqref{eq:ik_dls}, and update $q$ with $q + \Delta q$;
+  \item Repeat from step 2, up to $N_{\max}$ iterations; if the error is still above the tolerances, report
         that the method did not converge;
-  \item bring each $q_i$ into its joint range, adding $2\pi$ when needed, and check the joint limits
-        (Table~\ref{tab:ik_unreachable}).
+  \item Bring each $q_i$ into its joint range, adding $2\pi$ when needed, and check the joint limits.
 \end{enumerate}
-The tolerances $\varepsilon_p$, $\varepsilon_o$ and the maximum number of iterations $N_{\max}$ are given in
-Section~\ref{sec:ik_results}.
 
 
 
 \subsection{Results}
 \label{sec:ik_results}
 
-The numerical refinement (Section~\ref{sec:ik_numeric}) was used with the damping constant $\lambda = 0.01$, the
-tolerances $\varepsilon_p = 10^{-5}$~m and $\varepsilon_o = 10^{-5}$~rad, and at most $N_{\max} = 100$ iterations.
+The numerical refinement was used with the damping constant $\lambda = 0.01$, the
+tolerances $\varepsilon_p = 10^{-5}$~m and $\varepsilon_o = 10^{-5}$~rad, and at most $N_{\max} = 100$ iterations. Before the refinement, the closed-form solution missed the desired position by
+9 to \SI{76}{mm}, and by 0.8 to \SI{22}{mm} after the correction of the wrist centre, with the exact orientation.
 
-The inverse kinematics was validated in Isaac Sim. Two videos are available (Section~\ref{sec:intro}):
-IK\_manual\_demonstration.mp4 shows the manual operation, with desired poses set by hand, and
+The IK was validated in Isaac Sim. Two videos are available: IK\_manual\_demonstration.mp4 shows the manual operation, with desired poses set by hand, and
 IK\_batch\_demonstration.mp4 shows a batch of $N = 10$ desired poses, from which the results below were taken. Each desired pose was obtained from a random
 configuration $q$, drawn as in Section~\ref{sec:fk_validation}, as $(p_d, R_d) = \text{FK}(q)$, so that it is
 reachable. The inverse kinematics gives $q_{IK}$, which was sent to the simulator, and the pose of the TCP in the
 simulator, $(p_{sim}, R_{sim})$, was read once the arm stopped.
 
-Two kinds of error are measured, as in Section~\ref{sec:fk_validation}. The first, the IK error, compares the pose
+Two kinds of error are measured. The first, the IK error, compares the pose
 predicted by the forward kinematics for the solution, $(p_{IK}, R_{IK}) = \text{FK}(q_{IK})$, with the desired
 pose:
 \begin{equation}
@@ -912,17 +937,17 @@ desired pose:
 \begin{equation}
   e_{p,sim} = \|p_d - p_{sim}\|, \qquad e_{R,sim} = \angle\left(R_d R_{sim}^T\right).
 \end{equation}
-The results are given in Table~\ref{tab:ik_validation}.
+
 
 \begin{table}[htbp]
   \centering
   \caption{Validation of the inverse kinematics in Isaac Sim: IK error, with the solution $q_{IK}$, and positioning
            error, with the pose of the TCP in the simulator.}
   \label{tab:ik_validation}
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{2.5pt}
   \begin{tabular}{c c c c c c}
     \toprule
-    Test & $q_{IK}$ (deg) & $e_p$ (mm) & $e_R$ ($10^{-4\,\circ}$) & $e_{p,sim}$ (mm) & $e_{R,sim}$ (deg) \\
+    Test & $q_{IK}$ (deg) & $e_p$ (mm) & $e_R$ ($10^{-4}$ deg) & $e_{p,sim}$ (mm) & $e_{R,sim}$ (deg) \\
     \midrule
     1  & (221.6, 50.9, 12.0, 10.6, 143.3, 324.5) & 0.0036 & 0.44 & 0.28 & 0.050 \\
     2  & (296.5, 10.7, 129.0, 64.7, 151.7, 194.5) & 0.0014 & 1.25 & 0.06 & 0.020 \\
@@ -942,12 +967,11 @@ The results are given in Table~\ref{tab:ik_validation}.
   \end{tabular}
 \end{table}
 
-All 10 desired poses were solved and reached. In the worst case, the IK error is \SI{0.0098}{mm} and
+The results are given in Table~\ref{tab:ik_validation}. All 10 desired poses were solved and reached. In the worst case, the error is \SI{0.0098}{mm} and
 $1.45 \cdot 10^{-4}$~deg, and on average \SI{0.0043}{mm} and $0.81 \cdot 10^{-4}$~deg, below the tolerances of the
 numerical refinement, which supports the validity of the method. The positioning error, \SI{1.93}{mm} and
 $0.195^\circ$ in the worst case and \SI{0.73}{mm} and $0.087^\circ$ on average, is the same as the positioning error
-of Table~\ref{tab:fk_validation}: it comes from the joint controller of the simulator, and the inverse kinematics
-adds no error to it. In test~10, $q_{IK}$ differs from the configuration that gave the desired pose by up to
+of Table~\ref{tab:fk_validation}: it comes from the joint controller of the simulator. In test~10, $q_{IK}$ differs from the configuration that gave the desired pose by up to
 $27.6^\circ$ (in $J_3$), but gives the same pose: the inverse kinematics found another of the solutions.
 
 
@@ -984,7 +1008,7 @@ then starts away from the line, and the term $K_n\,\vec{u}_n$ of the linear velo
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.5\textwidth]{figures/bravo7_line.pdf}
+  \includegraphics[width=0.47\textwidth]{figures/bravo7_line.pdf}
   \caption{Quantities used in the straight-line motion of the TCP.}
   \label{fig:line}
 \end{figure}
@@ -1238,7 +1262,7 @@ and the quantities used to compensate deviations are shown in grey:
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.5\textwidth]{figures/bravo7_circle.pdf}
+  \includegraphics[width=0.47\textwidth]{figures/bravo7_circle.pdf}
   \caption{Quantities used in the circular-arc motion of the TCP, in the plane of the circle ($\vec{n}$ points out of
   the page).}
   \label{fig:circle}
@@ -1282,7 +1306,7 @@ compensates the deviation $\vec{u}_n$:
   \qquad
   \vec{u}_n = P_n - P_r ,
   \qquad
-  P_n = C + R\, \vec{u}_r ,
+  P_n = C + R\, \vec{u}_r .
 \end{equation}
 Since $\vec{u}_{cr} = \vec{u}_{cr}' + (\vec{u}_{cr} \cdot \vec{n})\, \vec{n}$ and $\vec{u}_{cr}' = \|\vec{u}_{cr}'\|\, \vec{u}_r$,
 the deviation has two parts,
@@ -1405,8 +1429,13 @@ and~\ref{fig:circle_results_b}.
     \includegraphics[width=\textwidth]{figures/circle/C2.jpg}
     \caption{C2, $K_n = 1$.}
   \end{subfigure}
+  \caption{Trail of the TCP (red) in the circular-arc tests that start on the circle, C1 to C4.}
+  \label{fig:circle_results_a}
+\end{figure}
 
-  \medskip
+\begin{figure}[htbp]
+  \ContinuedFloat
+  \centering
   \begin{subfigure}[b]{0.4\textwidth}
     \includegraphics[width=\textwidth]{figures/circle/C3.jpg}
     \caption{C3, $K_n = 5$.}
@@ -1416,9 +1445,22 @@ and~\ref{fig:circle_results_b}.
     \includegraphics[width=\textwidth]{figures/circle/C4.jpg}
     \caption{C4, $K_n = 5$, rotation of $30^\circ$.}
   \end{subfigure}
-  \caption{Trail of the TCP (red) in the circular-arc tests that start on the circle, C1 to C4.}
-  \label{fig:circle_results_a}
+  \caption{Trail of the TCP (red) in the circular-arc tests that start on the circle, C1 to C4 (continued).}
 \end{figure}
+\newpage
+Without correction (C1), the TCP does not follow the circle: its distance to the centre grows from \SI{80}{mm} to
+\SI{137}{mm}, in a spiral (Figure~\ref{fig:circle_results_a}). Without the correction term, nothing brings the TCP to the circle: moving along the direction of the circle, it drifts outwards at each control period. The
+motion ends as not settled, \SI{58.56}{mm} from
+$P_f$. In the circle, the correction term is therefore necessary, not only an improvement: with $K_n = 1$ (C2) the
+deviation is \SI{6.52}{mm}, and with $K_n = 5$ (C3) \SI{2.11}{mm}. For the same $K_n$, the deviation is three to four
+times that of the straight line (Table~\ref{tab:line_results}), since the direction of the motion changes
+continuously and the joints follow it with a delay. The rotation of the tool (C4) does not change the deviation,
+\SI{1.63}{mm}, and the orientation error stays below $0.5^\circ$ and ends at $0.10^\circ$. When the TCP starts away
+from the circle (C5 to C7), the correction brings it to the circle. With $K_n = 1$ there is no overshoot, but after
+the TCP reaches the circle the deviation stays at 4 to \SI{7}{mm}, as in C2. With $K_n = 3$ and $K_n = 5$ the TCP
+overshoots the circle by a similar amount, but with $K_n = 5$ it converges
+faster and then follows it within \SI{1.5}{mm} instead of \SI{2.6}{mm}. In all tests that end
+at $P_f$, the final error is below $P_{f,\text{thresh}} = \SI{2}{mm}$, which supports the validity of the method.
 
 \begin{figure}[htbp]
   \centering
@@ -1440,20 +1482,7 @@ and~\ref{fig:circle_results_b}.
   \label{fig:circle_results_b}
 \end{figure}
 
-Without correction (C1), the TCP does not follow the circle: its distance to the centre grows from \SI{80}{mm} to
-\SI{137}{mm}, in a spiral (Figure~\ref{fig:circle_results_a}). Without the correction term, nothing brings the TCP
-back to the circle: moving along the direction of the circle, it drifts outwards at each control period. The
-motion ends as not settled, \SI{58.56}{mm} from
-$P_f$. In the circle, the correction term is therefore necessary, not only an improvement: with $K_n = 1$ (C2) the
-deviation is \SI{6.52}{mm}, and with $K_n = 5$ (C3) \SI{2.11}{mm}. For the same $K_n$, the deviation is about three
-times that of the straight line (Table~\ref{tab:line_results}), since the direction of the motion changes
-continuously and the joints follow it with a delay. The rotation of the tool (C4) does not change the deviation,
-\SI{1.63}{mm}, and the orientation error stays below $0.5^\circ$ and ends at $0.10^\circ$. When the TCP starts away
-from the circle (C5 to C7), the correction brings it to the circle. With $K_n = 1$ there is no overshoot, but after
-the TCP reaches the circle the deviation stays at 4 to \SI{7}{mm}, as in C2. With $K_n = 3$ and $K_n = 5$ the TCP
-overshoots the circle by a similar amount, but with $K_n = 5$ it converges
-faster and then follows it within \SI{1.5}{mm} instead of \SI{2.6}{mm}. In all tests that end
-at $P_f$, the final error is below $P_{f,\text{thresh}} = \SI{2}{mm}$, which supports the validity of the method.
+
 
 
 
@@ -1536,7 +1565,8 @@ $0.5$~s.
 \label{sec:pick_place_results}
 
 The tube lies on the table, with its centre at $P_g = [449\ \ 1\ \ {-229}]^T$~mm and its axis along $x_0$,
-$t = [1\ \ 0\ \ 0]^T$.  The pre-grasp
+$t = [1\ \ 0\ \ 0]^T$. To give the wrist more freedom, the approach vector was tilted $5^\circ$ from $-z_0$,
+$a = [0\ \ 0.087\ \ {-0.996}]^T$. The pre-grasp
 distance is $d_a = \SI{100}{mm}$, and the approach and the retreat use the parameters of
 Section~\ref{sec:line_results}, with $K_n = \SI{1}{s^{-1}}$. Four tests were made, each after a reset of the
 scene, and their demonstration videos are available (Section~\ref{sec:intro}):
@@ -1582,7 +1612,7 @@ the four tests, since from the pre-grasp pose the motion does not depend on the 
 deviation is at most \SI{1.60}{mm}. In the retreat, it is about 3.5 times larger, up to \SI{5.42}{mm}, since the
 arm now carries the tube of \SI{0.5}{kg} and the TCP is pushed when the gripper closes. The load also increases the
 error of the final pose: in P1 to P3, the TCP ends 7.7 to \SI{8.3}{mm} and 1.3 to $1.5^\circ$ from the desired
-pose, mostly in $z_0$, against the 1 to \SI{2}{mm} and $0.2^\circ$ of the positioning error without load
+pose, mostly in $z_0$, against up to \SI{2}{mm} and $0.2^\circ$ of the positioning error without load
 (Table~\ref{tab:fk_validation}). In P4, with the arm upright, the weight of the tube is along the links and loads
 the joints little, and the error is only \SI{0.18}{mm}. Carrying a load is therefore harder for the joint
 controller, and the error of the final pose depends on the configuration of the arm.
@@ -1617,7 +1647,7 @@ controller, and the error of the final pose depends on the configuration of the 
 
 
 % ===============================================================
-\section{Conclusion}6aaa
+\section{Conclusion}
 \label{sec:conclusion}
 % ===============================================================
 

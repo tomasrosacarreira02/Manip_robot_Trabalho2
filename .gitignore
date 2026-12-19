@@ -2,8 +2,7 @@
 __pycache__/
 *.pyc
 
-# --- Simulator assets (~122 MB): Bravo 7 model (from the bravo7_maresye repository, redistribution license to
-# be confirmed), tube, and NVIDIA room textures. Kept only on this PC, see USAGE.md
+# --- Simulator assets (~122 MB): Bravo 7 model, tube and room textures. Not distributed with the code, see USAGE.md
 simulator/assets/
 
 # --- LaTeX build outputs (compile main.tex to get the PDF)
