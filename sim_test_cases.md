@@ -22,24 +22,27 @@ Type the minus signs with the keyboard ("-"); the GUI also accepts the typograph
 |---|---|---|
 | IK 1 | "Use current pose", change p by (+30, 0, -40), "Compute IK", "Move (joint space)" | IK status ok, check FK(q) vs desired < 0.01 mm, final position error of a few mm (gravity) |
 
-## Straight lines (tab Path)
+## Straight lines (tab Path) - tests of Section 5.1.5
 
-"Use current TCP" fills P_i, P_f and C with the TCP; then add to P_f the values below. Keep "Start at the current
-TCP" checked and "Keep the current orientation" selected unless the test says otherwise. V_nom = 50 mm/s unless
-stated.
+Start every test at the initial pose (tab FK), then tab Path -> "Use current TCP" (fills P_i, P_f and C with the
+TCP) -> add to P_f the values below -> "Run line". Keep "Start at the current TCP" checked and "Keep the current
+orientation" selected unless the test says otherwise. V_nom = 50 mm/s, K_o = 1.
 
-| Test | Add to P_f (x, y, z) | K_n | Orientation | Purpose |
+The line is the 3D diagonal (+100, -100, -100) mm (173 mm long); checked offline: IK ok along the whole line,
+joints >= 41 deg from their limits, sigma_min >= 0.094.
+
+| Test | Add to P_f (mm) | K_n | Other | Purpose |
 |---|---|---|---|---|
-| L1 | (+200, 0, 0) | 0 | constant | no correction (as K_n = 0 in TP1) |
-| L2 | (+200, 0, 0) | 1 | constant | nominal correction |
-| L3 | (+200, 0, 0) | 5 | constant | strong correction; +x stretches the arm (sigma_min ~ 0.06) |
-| L4 | (-200, 0, 0) | best of L1-L3 | constant | |
-| L5 | (0, -200, 0) | idem | constant | the line with most margin (start here) |
-| L6 | (0, +200, 0) | idem | constant | |
-| L7 | (0, 0, -150) | idem | constant | going down, as in the pick approach |
-| L8 | (0, 0, +150) | idem | constant | |
-| L9 | (0, -200, 0) | idem | **rotate 30 deg about the tool axis z** (section below) | TCP stays on the line while the tool rotates |
-| L10 | (0, -200, 0) | idem | constant | V_nom = 25 and 100 mm/s, effect of the speed |
+| L1 | (+100, -100, -100) | 0 | | no correction |
+| L2 | idem | 1 | | nominal correction |
+| L3 | idem | 5 | | strong correction (L1-L3: effect of K_n) |
+| L4 | idem | best of L1-L3 | "Rotate ... 30 deg about the tool axis z" | TCP on the line while the tool rotates |
+| L5 | (+114.1, -85.9, -100) | 1 | uncheck "Start at the current TCP", P_i = TCP + (+14.1, +14.1, 0) | starts 20 mm away from the line |
+| L6 | idem | 5 | idem | converges ~5 times faster (time constant 1/K_n) |
+| L7 | (0, -200, 0) | best of L1-L3 | start at pose C (tab IK: p = (400, 400, 250), z = (0, 1, 0), x = (0, 0, -1)) | another start pose, left side, tool moving back along its axis |
+
+L5, L6: the offset (+14.1, +14.1, 0) is perpendicular to the direction (1, -1, -1) and 20 mm long, so the TCP starts
+20 mm from the line, measured perpendicular to it; P_f has the same offset, so the line is parallel to L1-L3.
 
 ## Circular arcs (tab Path)
 
@@ -71,7 +74,7 @@ before each test, otherwise J6 reaches its limit (360 deg) and the path stops wi
 
 Avoid centres below the TCP (C = TCP - 80 in z): the arm leaves the safe region at some points.
 
-## Final orientation for the rotation tests (L9, C5)
+## Final orientation for the rotation tests (L4, C5)
 
 Select "Rotate the current orientation by (deg) ... about the tool axis", angle 30, axis z. The GUI computes
 R_f = R_i R(30 deg, z) from the current pose, so nothing needs to be computed by hand. Axes x and y can be tested
@@ -84,6 +87,7 @@ the component of x along z (error only if x is almost parallel to z). For the in
 ## Start away from the path (as test 5 of TP1)
 
 Uncheck "Start at the current TCP" and type P_i. "Use current TCP" fills P_i with the TCP; then add the offset.
+For the straight line, S1 and S2 are replaced by L5 and L6 (section above); S3 and S4 are the arcs.
 The TCP starts 20 mm away from the path and the term K_n u_n brings it to the path.
 
 | Test | P_i | Path | K_n | Expected |

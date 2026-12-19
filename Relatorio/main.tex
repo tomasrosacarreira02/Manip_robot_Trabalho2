@@ -14,6 +14,7 @@
 \usepackage{listings}       % code (Python)
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
+\usepackage{xurl}           % long URLs can break at any character
 
 \lstset{
   language=Python,
@@ -68,10 +69,16 @@ fully operational and could not be used for tests.
 The following topics are covered: the forward kinematics using the Denavit-Hartenberg convention
 (Section~\ref{sec:fk}), the geometric Jacobian (Section~\ref{sec:jacobian}), the inverse kinematics
 (Section~\ref{sec:ik}), straight-line and circular-arc trajectories (Section~\ref{sec:trajectories}) and,
-combining all of them, a pick-and-place task (Section~\ref{sec:pick_place}).
+combining all of them, a pick-and-place task (Section~\ref{sec:pick_place}). Each part is validated in Isaac Sim,
+and its results are presented at the end of its section.
 
 All methods were implemented in Python. The communication with the simulated arm, used to send the
 joint commands and read the joint states, is done through ROS~2, as it will be with the real manipulator.
+
+\medskip
+\noindent\textbf{Code:} \url{https://github.com/tomasrosacarreira02/Manip_robot_Trabalho2}\\
+\textbf{Demonstration videos:} \url{https://drive.google.com/drive/folders/1-fNwYp4j4IxNrovx3ihDgkiDbNgD2R8s?usp=drive_link}
+\medskip
 
 With this work, the manipulator becomes controllable and ready to grasp objects, an essential capability
 for the operation and maintenance of offshore infrastructures.
@@ -283,8 +290,61 @@ where $p$ is the position of the TCP and $R$ the orientation of the tool, with t
 $y_6$, both expressed in the simulator base frame.
 
 
-\subsection{Validation}
+\subsection{Results}
 \label{sec:fk_validation}
+
+The forward kinematics was validated in Isaac Sim. The video FK\_manual\_demonstration.mp4 (Section~\ref{sec:intro})
+shows the manual operation of the arm, with joint angles set by hand, and the video FK\_batch\_demonstration.mp4 shows
+a batch of $N = 10$ random configurations $q_c$, from which the results below were taken. For each configuration,
+the measured joint angles $q_m$ and the pose of the TCP in the simulator, $(p_{sim}, R_{sim})$, were read once the
+arm stopped.
+
+Two kinds of error are measured. The first, the FK error, compares the pose of the TCP predicted by the forward
+kinematics for the measured joint angles, $(p_m, R_m) = \text{FK}(q_m)$, with the pose of the TCP in the
+simulator:
+\begin{equation}
+  e_p = \|p_{sim} - p_m\|, \qquad e_R = \angle\left(R_{sim} R_m^T\right),
+\end{equation}
+where $\angle(R)$ is the angle of the rotation $R$: $R_{sim} R_m^T$ is the rotation that takes $R_m$ to $R_{sim}$,
+and its angle is computed as $\vartheta$ in Section~\ref{sec:line_angular}. The second, the positioning error, compares the pose predicted
+for the joint angles given to the simulator through the interface, $(p_c, R_c) = \text{FK}(q_c)$, with the pose
+of the TCP in the simulator:
+\begin{equation}
+  e_{p,c} = \|p_{sim} - p_c\|, \qquad e_{R,c} = \angle\left(R_{sim} R_c^T\right).
+\end{equation}
+The results are given in Table~\ref{tab:fk_validation}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Validation of the forward kinematics in Isaac Sim: FK error, with the measured joint angles $q_m$,
+           and positioning error, with the commanded angles $q_c$.}
+  \label{tab:fk_validation}
+  \begin{tabular}{c c c c c c}
+    \toprule
+    Test & $q_c$ (deg) & $e_p$ (mm) & $e_R$ (deg) & $e_{p,c}$ (mm) & $e_{R,c}$ (deg) \\
+    \midrule
+    1  & (221.6, 50.9, 12.0, 10.6, 143.3, 324.5) & 0.025 & 0.0021 & 0.28 & 0.049 \\
+    2  & (296.5, 10.7, 129.0, 64.7, 151.7, 194.5) & 0.048 & 0.0047 & 0.06 & 0.021 \\
+    3  & (106.9, 76.9, 9.8, 47.3, 119.0, 231.5)  & 0.025 & 0.0032 & 0.51 & 0.084 \\
+    4  & (239.1, 71.1, 28.0, 250.3, 94.3, 113.6) & 0.053 & 0.0022 & 1.02 & 0.138 \\
+    5  & (119.3, 30.5, 81.6, 275.8, 44.2, 23.2)  & 0.028 & 0.0045 & 0.88 & 0.103 \\
+    6  & (142.5, 38.7, 20.4, 202.3, 55.8, 240.2) & 0.082 & 0.0053 & 1.21 & 0.108 \\
+    7  & (307.0, 43.4, 26.2, 103.0, 104.6, 198.9) & 0.076 & 0.0043 & 0.74 & 0.114 \\
+    8  & (331.1, 67.8, 98.9, 206.9, 149.2, 55.9) & 0.064 & 0.0044 & 0.29 & 0.031 \\
+    9  & (8.4, 67.1, 18.4, 226.9, 51.6, 250.9)   & 0.056 & 0.0039 & 1.96 & 0.197 \\
+    10 & (297.6, 47.0, 29.0, 232.8, 126.5, 63.5) & 0.017 & 0.0025 & 0.50 & 0.057 \\
+    \midrule
+    \multicolumn{2}{l}{Mean} & 0.048 & 0.0037 & 0.75 & 0.090 \\
+    \multicolumn{2}{l}{RMS}  & 0.052 & 0.0039 & 0.92 & 0.104 \\
+    \multicolumn{2}{l}{Maximum} & 0.082 & 0.0053 & 1.96 & 0.197 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+In the worst case, the FK error is \SI{0.082}{mm} and $0.0053^\circ$, and on average \SI{0.048}{mm} and
+$0.0037^\circ$, which supports the validity of the DH model. The positioning error is larger, \SI{1.96}{mm} and
+$0.197^\circ$ in the worst case and \SI{0.75}{mm} and $0.090^\circ$ on average, since the joints of the simulator
+stop up to $0.1^\circ$ away from the commanded angles. It comes from the joint controller, not from the model.
 
 
 % ===============================================================
@@ -427,7 +487,8 @@ The wrist is therefore not spherical, and the position and the orientation of th
 separately in an exact way. The inverse kinematics is solved in two steps:
 Section~\ref{sec:ik_analytic} computes a closed-form solution for an ideal arm with a spherical wrist, and
 Section~\ref{sec:ik_numeric} uses it as the initial guess of a numerical refinement, based on the Jacobian,
-that converges to the pose $T_d$ for the real geometry.
+that converges to the pose $T_d$ for the real geometry. Section~\ref{sec:ik_special} discusses the singular and
+unreachable poses, and Section~\ref{sec:ik_results} presents the results.
 
 
 \subsection{Approximate Closed-Form Solution}
@@ -829,6 +890,65 @@ Section~\ref{sec:ik_results}.
 \subsection{Results}
 \label{sec:ik_results}
 
+The numerical refinement (Section~\ref{sec:ik_numeric}) was used with the damping constant $\lambda = 0.01$, the
+tolerances $\varepsilon_p = 10^{-5}$~m and $\varepsilon_o = 10^{-5}$~rad, and at most $N_{\max} = 100$ iterations.
+
+The inverse kinematics was validated in Isaac Sim. Two videos are available (Section~\ref{sec:intro}):
+IK\_manual\_demonstration.mp4 shows the manual operation, with desired poses set by hand, and
+IK\_batch\_demonstration.mp4 shows a batch of $N = 10$ desired poses, from which the results below were taken. Each desired pose was obtained from a random
+configuration $q$, drawn as in Section~\ref{sec:fk_validation}, as $(p_d, R_d) = \text{FK}(q)$, so that it is
+reachable. The inverse kinematics gives $q_{IK}$, which was sent to the simulator, and the pose of the TCP in the
+simulator, $(p_{sim}, R_{sim})$, was read once the arm stopped.
+
+Two kinds of error are measured, as in Section~\ref{sec:fk_validation}. The first, the IK error, compares the pose
+predicted by the forward kinematics for the solution, $(p_{IK}, R_{IK}) = \text{FK}(q_{IK})$, with the desired
+pose:
+\begin{equation}
+  e_p = \|p_d - p_{IK}\|, \qquad e_R = \angle\left(R_d R_{IK}^T\right).
+\end{equation}
+The second, the positioning error, compares the pose of the TCP in the simulator, after $q_{IK}$ is applied to the joints, with the
+desired pose:
+\begin{equation}
+  e_{p,sim} = \|p_d - p_{sim}\|, \qquad e_{R,sim} = \angle\left(R_d R_{sim}^T\right).
+\end{equation}
+The results are given in Table~\ref{tab:ik_validation}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Validation of the inverse kinematics in Isaac Sim: IK error, with the solution $q_{IK}$, and positioning
+           error, with the pose of the TCP in the simulator.}
+  \label{tab:ik_validation}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{c c c c c c}
+    \toprule
+    Test & $q_{IK}$ (deg) & $e_p$ (mm) & $e_R$ ($10^{-4\,\circ}$) & $e_{p,sim}$ (mm) & $e_{R,sim}$ (deg) \\
+    \midrule
+    1  & (221.6, 50.9, 12.0, 10.6, 143.3, 324.5) & 0.0036 & 0.44 & 0.28 & 0.050 \\
+    2  & (296.5, 10.7, 129.0, 64.7, 151.7, 194.5) & 0.0014 & 1.25 & 0.06 & 0.020 \\
+    3  & (106.9, 76.8, 9.8, 47.3, 119.0, 231.5)  & 0.0080 & 1.42 & 0.52 & 0.084 \\
+    4  & (239.1, 71.1, 28.0, 250.3, 94.3, 113.6) & 0.0016 & 0.37 & 1.03 & 0.138 \\
+    5  & (119.3, 30.5, 81.6, 275.7, 44.2, 23.2)  & 0.0029 & 0.67 & 0.88 & 0.103 \\
+    6  & (142.5, 39.1, 19.5, 202.5, 55.3, 240.0) & 0.0098 & 0.95 & 1.20 & 0.108 \\
+    7  & (307.0, 43.4, 26.2, 103.0, 104.6, 198.9) & 0.0010 & 0.23 & 0.74 & 0.114 \\
+    8  & (331.1, 67.8, 98.9, 206.9, 149.2, 55.9) & 0.0035 & 1.45 & 0.29 & 0.031 \\
+    9  & (8.4, 68.1, 15.9, 227.7, 50.6, 249.6)   & 0.0096 & 0.99 & 1.93 & 0.195 \\
+    10 & (296.5, 59.8, 1.4, 226.7, 116.0, 51.0)  & 0.0016 & 0.32 & 0.38 & 0.028 \\
+    \midrule
+    \multicolumn{2}{l}{Mean}    & 0.0043 & 0.81 & 0.73 & 0.087 \\
+    \multicolumn{2}{l}{RMS}     & 0.0054 & 0.92 & 0.90 & 0.102 \\
+    \multicolumn{2}{l}{Maximum} & 0.0098 & 1.45 & 1.93 & 0.195 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+All 10 desired poses were solved and reached. In the worst case, the IK error is \SI{0.0098}{mm} and
+$1.45 \cdot 10^{-4}$~deg, and on average \SI{0.0043}{mm} and $0.81 \cdot 10^{-4}$~deg, below the tolerances of the
+numerical refinement, which supports the validity of the method. The positioning error, \SI{1.93}{mm} and
+$0.195^\circ$ in the worst case and \SI{0.73}{mm} and $0.087^\circ$ on average, is the same as the positioning error
+of Table~\ref{tab:fk_validation}: it comes from the joint controller of the simulator, and the inverse kinematics
+adds no error to it. In test~10, $q_{IK}$ differs from the configuration that gave the desired pose by up to
+$27.6^\circ$ (in $J_3$), but gives the same pose: the inverse kinematics found another of the solutions.
+
 
 % ===============================================================
 \section{Trajectories}
@@ -838,7 +958,8 @@ Section~\ref{sec:ik_results}.
 Two trajectories of the TCP are implemented, a straight line (Section~\ref{sec:straight_line}) and a circular
 arc (Section~\ref{sec:circle}), both at a nominal speed $V_{\text{nom}}$, while the orientation of the tool goes
 from an initial to a final orientation. They use the Jacobian of Section~\ref{sec:jacobian} to convert the desired velocity of the tool
-into joint velocities.
+into joint velocities. The results of each trajectory are presented at the end of its section
+(Sections~\ref{sec:line_results} and~\ref{sec:circle_results}).
 
 
 \subsection{Straight-Line Motion}
@@ -979,8 +1100,115 @@ velocities of the tool are therefore
 \end{equation}
 with $e_o$ between $R_f$ and $R(q)$, applied until the TCP is closer than $P_{f,\text{thresh}}$ to $P_f$ and the
 orientation error is below $0.1^\circ$. If a command would leave the joint limits, the
-motion stops at the last valid command. The nominal speed $V_{\text{nom}}$, the gains $K_n$ and $K_o$, the control period $\Delta t$ and the
+motion stops at the last valid command, and if the final phase lasts more than \SI{3}{s}, the motion ends as not
+settled. The nominal speed $V_{\text{nom}}$, the gains $K_n$ and $K_o$, the control period $\Delta t$ and the
 threshold $P_{f,\text{thresh}}$ are parameters chosen by the user.
+
+\subsubsection{Results}
+\label{sec:line_results}
+
+The tests were made with $V_{\text{nom}} = \SI{50}{mm/s}$, $K_o = \SI{1}{s^{-1}}$, $\Delta t = \SI{0.05}{s}$ and
+$P_{f,\text{thresh}} = \SI{2}{mm}$, starting from the same pose of the arm, with the TCP at
+$P_0 = [589.0\ \ {-241.2}\ \ 346.0]^T$~mm. The line goes from $P_0$ to $P_f = P_0 + [150\ \ {-100}\ \ {-100}]^T$~mm,
+ in the three directions. Seven tests were made, and their demonstration videos are available
+(Section~\ref{sec:intro}):
+\begin{itemize}
+  \item L1, L2 and L3: constant orientation, $P_i = P_0$, with $K_n = 0$, $1$ and \SI{5}{s^{-1}};
+  \item L4: as L3, with the tool rotated by $30^\circ$ about its axis $z_6$ along the line,
+        $R_f = R_i\, R(30^\circ, z)$;
+  \item L5, L6 and L7: constant orientation, with $P_i = P_0 + [-20\ \ 40\ \ {-40}]^T$~mm, so that the TCP starts
+        \SI{52.6}{mm} away from the line, with $K_n = 1$, $5$ and \SI{3}{s^{-1}}.
+\end{itemize}
+
+Three errors are measured at each control period: the deviation from the line, $\|\vec{u}_n\|$
+(Section~\ref{sec:line_linear}), the orientation error, $e_R = \angle\left(R_d(s)\, R(q)^T\right)$, the angle
+between the desired and the measured orientations (Section~\ref{sec:fk_validation}), and, at the end, the final
+error $\|P_f - P_r\|$. The results are given in Table~\ref{tab:line_results}, and the trails of the TCP drawn in the
+simulator in Figures~\ref{fig:line_results_a} and~\ref{fig:line_results_b}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Results of the straight-line motion in Isaac Sim: deviation from the line $\|\vec{u}_n\|$, final error
+           $\|P_f - P_r\|$ and orientation error $e_R$.}
+  \label{tab:line_results}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{c c l c c c c c}
+    \toprule
+    Test & $K_n$ (s$^{-1}$) & Condition & End & \multicolumn{2}{c}{$\|\vec{u}_n\|$ (mm)} & $\|P_f - P_r\|$ (mm)
+         & $e_R$ (deg) \\
+         & & & & max & RMS & & max / final \\
+    \midrule
+    L1 & 0 & constant & not settled & 6.10 & 4.42 & 10.09 & 0.17 / 0.003 \\
+    L2 & 1 & constant & reached & 1.70 & 1.03 & 2.00 & 0.17 / 0.05 \\
+    L3 & 5 & constant & reached & 0.59 & 0.26 & 0.64 & 0.18 / 0.10 \\
+    L4 & 5 & rotation $30^\circ$ & reached & 0.92 & 0.28 & 0.05 & 1.42 / 0.09 \\
+    L5 & 1 & start off the line & reached & 52.6 & 16.76 & 1.97 & 0.23 / 0.07 \\
+    L6 & 5 & start off the line & reached & 52.6 & 10.36 & 0.46 & 0.30 / 0.10 \\
+    L7 & 3 & start off the line & reached & 52.6 & 11.63 & 0.31 & 0.24 / 0.10 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.4\textwidth}
+    \includegraphics[width=\textwidth]{figures/line/L1.jpg}
+    \caption{L1, $K_n = 0$.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.4\textwidth}
+    \includegraphics[width=\textwidth]{figures/line/L2.jpg}
+    \caption{L2, $K_n = 1$.}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}[b]{0.4\textwidth}
+    \includegraphics[width=\textwidth]{figures/line/L3.jpg}
+    \caption{L3, $K_n = 5$.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.4\textwidth}
+    \includegraphics[width=\textwidth]{figures/line/L4.jpg}
+    \caption{L4, $K_n = 5$, rotation of $30^\circ$.}
+  \end{subfigure}
+  \caption{Trail of the TCP (red) in the straight-line tests that start on the line, L1 to L4.}
+  \label{fig:line_results_a}
+\end{figure}
+
+The correction term reduces the deviation from the line: from \SI{6.10}{mm} without correction (L1) to
+\SI{1.70}{mm} with $K_n = 1$ (L2) and \SI{0.59}{mm} with $K_n = 5$ (L3). Without correction, the final phase
+cannot correct the error either, since $v = K_n (P_f - P_r) = 0$, and L1 ends as not settled, \SI{10.09}{mm} from
+$P_f$. The rotation of the tool (L4) does not change the deviation from the line, \SI{0.92}{mm}, and the orientation
+error stays below $1.5^\circ$ during the rotation and ends at $0.09^\circ$. When the TCP starts away from the line
+(L5 to L7), the correction brings it to the line. With $K_n = 1$, the deviation decays as expected from $v = K_n
+\vec{u}_n$, by a factor $e$ in \SI{1}{s} ($1/K_n$), from \SI{52.6}{mm} to \SI{18.3}{mm}. With $K_n = 5$ the TCP
+reaches the line in \SI{0.4}{s} but overshoots it, up to \SI{9.8}{mm}, since the joints do not follow such a fast
+correction (Figure~\ref{fig:line_results_b}). $K_n = 3$ is a compromise: the deviation is below \SI{1}{mm} after
+\SI{0.7}{s}, with an overshoot of \SI{4}{mm}. In all tests that end at $P_f$, the final error is below
+$P_{f,\text{thresh}} = \SI{2}{mm}$, which supports the validity of the method.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{figures/line/L5.jpg}
+    \caption{L5, $K_n = 1$.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{figures/line/L7.jpg}
+    \caption{L7, $K_n = 3$.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{figures/line/L6.jpg}
+    \caption{L6, $K_n = 5$.}
+  \end{subfigure}
+  \caption{Trail of the TCP (red) in the straight-line tests that start \SI{52.6}{mm} away from the line, L5 to L7.
+           The TCP starts at the upper end of the trail.}
+  \label{fig:line_results_b}
+\end{figure}
+
+
 
 
 \subsection{Circular-Arc Motion}
@@ -1117,6 +1345,114 @@ only from the angle swept, when $\varphi \ge \alpha$: the distance to $P_f$ woul
 its start, where $P_f$ is close to $P_i$. The final phase towards $P_f$ and $R_f$ and the stop at the joint limits
 are the same.
 
+\subsubsection{Results}
+\label{sec:circle_results}
+
+The tests were made with the parameters of Section~\ref{sec:line_results}, starting from the same pose of the arm,
+with the TCP at $P_0 = [589.0\ \ {-241.2}\ \ 346.0]^T$~mm. The circle has the normal $\vec{n} = [1\ \ 1\ \ 1]^T /
+\sqrt{3}$, inclined with respect to the three axes, the centre $C = P_0 + [56.6\ \ {-56.4}\ \ 0]^T$~mm, so that
+$(P_0 - C) \cdot \vec{n} = 0$, the radius $R = \SI{80}{mm}$ and $\alpha = 360^\circ$. Seven tests were made, as for
+the straight line, and their demonstration videos are available (Section~\ref{sec:intro}):
+\begin{itemize}
+  \item C1, C2 and C3: constant orientation, $P_i = P_0$, with $K_n = 0$, $1$ and \SI{5}{s^{-1}};
+  \item C4: as C3, with the tool rotated by $30^\circ$ about its axis $z_6$ along the circle,
+        $R_f = R_i\, R(30^\circ, z)$;
+  \item C5, C6 and C7: constant orientation, with $P_i$ and $C$ moved by \SI{50}{mm} along $\vec{n}$,
+        $P_i = P_0 + [28.9\ \ 28.9\ \ 28.9]^T$~mm, with $K_n = 1$, $5$ and \SI{3}{s^{-1}}. The circle has the same
+        radius and normal as in C1 to C4, in a parallel plane \SI{50}{mm} away.
+\end{itemize}
+
+The errors are those of Section~\ref{sec:line_results}, with $\vec{u}_n$ the deviation from the circle
+(Section~\ref{sec:circle_linear}). The final error is measured at the end point of the arc, $P_f$, computed in
+Section~\ref{sec:circle_arc}. The results are given in
+Table~\ref{tab:circle_results}, and the trails of the TCP in Figures~\ref{fig:circle_results_a}
+and~\ref{fig:circle_results_b}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Results of the circular-arc motion in Isaac Sim: deviation from the circle $\|\vec{u}_n\|$, final error
+           $\|P_f - P_r\|$ and orientation error $e_R$.}
+  \label{tab:circle_results}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{c c l c c c c c}
+    \toprule
+    Test & $K_n$ (s$^{-1}$) & Condition & End & \multicolumn{2}{c}{$\|\vec{u}_n\|$ (mm)} & $\|P_f - P_r\|$ (mm)
+         & $e_R$ (deg) \\
+         & & & & max & RMS & & max / final \\
+    \midrule
+    C1 & 0 & constant & not settled & 58.09 & 38.25 & 58.56 & 0.27 / 0.007 \\
+    C2 & 1 & constant & reached & 6.52 & 4.61 & 1.94 & 0.18 / 0.01 \\
+    C3 & 5 & constant & reached & 2.11 & 1.22 & 1.65 & 0.19 / 0.07 \\
+    C4 & 5 & rotation $30^\circ$ & reached & 1.63 & 1.05 & 0.09 & 0.46 / 0.10 \\
+    C5 & 1 & start off the circle & reached & 50.1 & 12.02 & 1.95 & 0.23 / 0.02 \\
+    C6 & 5 & start off the circle & reached & 50.1 & 7.29 & 1.92 & 1.04 / 0.06 \\
+    C7 & 3 & start off the circle & reached & 50.1 & 9.40 & 1.45 & 1.11 / 0.06 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.4\textwidth}
+    \includegraphics[width=\textwidth]{figures/circle/C1.jpg}
+    \caption{C1, $K_n = 0$.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.4\textwidth}
+    \includegraphics[width=\textwidth]{figures/circle/C2.jpg}
+    \caption{C2, $K_n = 1$.}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}[b]{0.4\textwidth}
+    \includegraphics[width=\textwidth]{figures/circle/C3.jpg}
+    \caption{C3, $K_n = 5$.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.4\textwidth}
+    \includegraphics[width=\textwidth]{figures/circle/C4.jpg}
+    \caption{C4, $K_n = 5$, rotation of $30^\circ$.}
+  \end{subfigure}
+  \caption{Trail of the TCP (red) in the circular-arc tests that start on the circle, C1 to C4.}
+  \label{fig:circle_results_a}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{figures/circle/C5.jpg}
+    \caption{C5, $K_n = 1$.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{figures/circle/C7.jpg}
+    \caption{C7, $K_n = 3$.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{figures/circle/C6.jpg}
+    \caption{C6, $K_n = 5$.}
+  \end{subfigure}
+  \caption{Trail of the TCP (red) in the circular-arc tests that start \SI{50}{mm} away from the circle, C5 to C7.}
+  \label{fig:circle_results_b}
+\end{figure}
+
+Without correction (C1), the TCP does not follow the circle: its distance to the centre grows from \SI{80}{mm} to
+\SI{137}{mm}, in a spiral (Figure~\ref{fig:circle_results_a}). Without the correction term, nothing brings the TCP
+back to the circle: moving along the direction of the circle, it drifts outwards at each control period. The
+motion ends as not settled, \SI{58.56}{mm} from
+$P_f$. In the circle, the correction term is therefore necessary, not only an improvement: with $K_n = 1$ (C2) the
+deviation is \SI{6.52}{mm}, and with $K_n = 5$ (C3) \SI{2.11}{mm}. For the same $K_n$, the deviation is about three
+times that of the straight line (Table~\ref{tab:line_results}), since the direction of the motion changes
+continuously and the joints follow it with a delay. The rotation of the tool (C4) does not change the deviation,
+\SI{1.63}{mm}, and the orientation error stays below $0.5^\circ$ and ends at $0.10^\circ$. When the TCP starts away
+from the circle (C5 to C7), the correction brings it to the circle. With $K_n = 1$ there is no overshoot, but after
+the TCP reaches the circle the deviation stays at 4 to \SI{7}{mm}, as in C2. With $K_n = 3$ and $K_n = 5$ the TCP
+overshoots the circle by a similar amount, but with $K_n = 5$ it converges
+faster and then follows it within \SI{1.5}{mm} instead of \SI{2.6}{mm}. In all tests that end
+at $P_f$, the final error is below $P_{f,\text{thresh}} = \SI{2}{mm}$, which supports the validity of the method.
+
+
 
 % ===============================================================
 \section{Pick-and-Place in Isaac Sim}
@@ -1157,7 +1493,7 @@ $y_g = z_g \times x_g = [0\ {-1}\ 0]^T$: the fingers open along $y_0$, across th
 \end{equation}
 
 \medskip
-\noindent\textbf{Sequence.} The pre-grasp point $P_{pre} = P_g - d_a\, a$ is at the distance $d_a = 5$~cm from
+\noindent\textbf{Sequence.} The pre-grasp point $P_{pre} = P_g - d_a\, a$ is at the distance $d_a$ from
 the grasp, along the approach vector. The task starts from the current pose of the arm, the initial pose. The task is:
 \begin{enumerate}
   \item open the gripper;
@@ -1195,14 +1531,99 @@ $0.5$~s.
 
 \subsection{Results}
 \label{sec:pick_place_results}
-In the simulator, $a$ is tilted $5^\circ$ about the axis of the tube, $a = [0\ \ 0.087\ \ {-0.996}]^T$, since
-$a = -z_0$ gives $q_4 = 0^\circ$, the lower limit of $J_4$.
+
+The tube lies on the table, with its centre at $P_g = [449\ \ 1\ \ {-229}]^T$~mm and its axis along $x_0$,
+$t = [1\ \ 0\ \ 0]^T$.  The pre-grasp
+distance is $d_a = \SI{100}{mm}$, and the approach and the retreat use the parameters of
+Section~\ref{sec:line_results}, with $K_n = \SI{1}{s^{-1}}$. Four tests were made, each after a reset of the
+scene, and their demonstration videos are available (Section~\ref{sec:intro}):
+\begin{itemize}
+  \item P1: start at the pose of Section~\ref{sec:line_results}, and return to it with the tube;
+  \item P2: same start, with the final position $P_{end} = [450\ \ {-250}\ \ 200]^T$~mm and the initial
+        orientation;
+  \item P3: as P2, with the tool rotated by $30^\circ$ about its axis $z_6$, $R_{end} = R_0\, R(30^\circ, z)$;
+  \item P4: start at $q = 0$, the arm upright, and return to it with the tube.
+\end{itemize}
+
+For the approach and the retreat, the deviation from the line $\|\vec{u}_n\|$ is measured as in
+Section~\ref{sec:line_results}. The error of the final pose compares the pose of the TCP at the end of the task,
+holding the tube, with the desired final pose $(P_{end}, R_{end})$, as in Section~\ref{sec:fk_validation}:
+$e_p = \|P_{end} - p_{sim}\|$ and $e_R = \angle\left(R_{end} R_{sim}^T\right)$. The results are given in
+Table~\ref{tab:pick_results}, and the final pose of each test in Figure~\ref{fig:pick_results}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Results of the pick-and-place in Isaac Sim: deviation from the line in the approach and in the retreat,
+           error of the final pose, holding the tube, and whether the tube was held until the end.}
+  \label{tab:pick_results}
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{c l c c c c c c c c}
+    \toprule
+    Test & Final pose & Task & \multicolumn{2}{c}{Approach $\|\vec{u}_n\|$} & \multicolumn{2}{c}{Retreat $\|\vec{u}_n\|$}
+         & \multicolumn{2}{c}{Final pose} & Tube \\
+         & & & \multicolumn{2}{c}{max / RMS (mm)} & \multicolumn{2}{c}{max / RMS (mm)} & $e_p$ (mm) & $e_R$ (deg)
+         & held \\
+    \midrule
+    P1 & start pose & done & 1.46 & 0.98 & 5.42 & 2.73 & 8.06 & 1.46 & yes \\
+    P2 & $P_{end}$ & done & 1.60 & 1.04 & 5.39 & 2.72 & 7.67 & 1.30 & yes \\
+    P3 & $P_{end}$, rot.\ $30^\circ$ & done & 1.60 & 1.03 & 5.40 & 2.73 & 8.27 & 1.42 & yes \\
+    P4 & $q = 0$ & done & 1.52 & 1.04 & 5.38 & 2.74 & 0.18 & 0.03 & yes \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/pick/P1.jpg}
+    \caption{P1, back at the start pose.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/pick/P2.jpg}
+    \caption{P2, at $P_{end}$.}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/pick/P3.jpg}
+    \caption{P3, at $P_{end}$, rotated by $30^\circ$.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/pick/P4.jpg}
+    \caption{P4, back at $q = 0$.}
+  \end{subfigure}
+  \caption{Final pose of the pick-and-place tests, with the tube held by the gripper.}
+  \label{fig:pick_results}
+\end{figure}
+
+All four tasks ended as done, and the tube was held until the end (Figure~\ref{fig:pick_results}), also in P4,
+which starts and ends at the singular configuration $q = 0$. The approach and the retreat are almost the same in
+the four tests, since from the pre-grasp pose the motion does not depend on the start pose. In the approach, the
+deviation is at most \SI{1.60}{mm}. In the retreat, it is about 3.5 times larger, up to \SI{5.42}{mm}, since the
+arm now carries the tube of \SI{0.5}{kg} and the TCP is pushed when the gripper closes. The load also increases the
+error of the final pose: in P1 to P3, the TCP ends 7.7 to \SI{8.3}{mm} and 1.3 to $1.5^\circ$ from the desired
+pose, mostly in $z_0$, against the 1 to \SI{2}{mm} and $0.2^\circ$ of the positioning error without load
+(Table~\ref{tab:fk_validation}). In P4, with the arm upright, the weight of the tube is along the links and loads
+the joints little, and the error is only \SI{0.18}{mm}. Carrying a load is therefore harder for the joint
+controller, and the error of the final pose depends on the configuration of the arm.
+
 
 
 % ===============================================================
-\section{Conclusion}
+\section{Conclusion}6aaa
 \label{sec:conclusion}
 % ===============================================================
+
+The forward kinematics, the geometric Jacobian, the inverse kinematics, the straight-line and circular-arc
+trajectories and a pick-and-place task were implemented for the Reach Bravo~7 and tested in Isaac Sim through
+ROS~2. The DH model predicts the pose of the TCP within \SI{0.1}{mm}, and the inverse kinematics finds the joint
+angles of a desired pose within \SI{0.01}{mm}. The trajectories follow the path within \SI{1}{mm} for the
+line and about \SI{2}{mm} for the circle with $K_n = \SI{5}{s^{-1}}$, and the correction term is essential, above all for
+the circle. The pick-and-place grasped and carried the tube in all tests, with a larger final error when the arm
+is loaded. The arm is therefore controllable and ready to grasp objects, and the same code can be applied to the
+real manipulator, which will use the same ROS~2 interface.
 
 
 \begin{thebibliography}{9}

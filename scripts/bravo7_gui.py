@@ -2,7 +2,8 @@
 
 Tabs:
   FK      set q (slider or value), compute the predicted TCP pose, send q to the simulator and compare
-  Batch   N random configurations: move, measure, compare with the FK; table, summary and CSV file
+  Batch   N random configurations: move, measure, compare with the FK (mode FK); or desired poses FK(q) solved by
+          the IK and sent to the simulator (mode IK); table, summary and CSV file
   Gripper open / close / set the gripper angle
   IK      desired TCP pose (position, approach z and x) -> joint angles; move there in joint space
   Path    straight line or circular arc of the TCP; deviation from the path and final error, saved as CSV
@@ -245,6 +246,13 @@ class App(tk.Tk):
         self.seed_var = tk.StringVar(value="0")
         self.margin_var = tk.DoubleVar(value=5.0)
         self.safe_var = tk.BooleanVar(value=True)
+        # FK: validate the FK with random q (Section 2.3). IK: random reachable poses T_d = FK(q), q_IK = IK(T_d)
+        # sent to the simulator (Section 4.4)
+        self.batch_mode = tk.StringVar(value="FK")
+        for mode in ("FK", "IK"):
+            ttk.Radiobutton(top, text=mode, value=mode, variable=self.batch_mode,
+                            command=self.update_batch_titles).pack(side="left")
+        ttk.Label(top, text="").pack(side="left", padx=6)
         for label, var, width in (("Number of tests", self.n_var, 6), ("Seed (empty = random)", self.seed_var, 6),
                                   ("Margin to the limits (deg)", self.margin_var, 5)):
             ttk.Label(top, text=label).pack(side="left")
@@ -256,17 +264,25 @@ class App(tk.Tk):
         self.action_buttons.append(self.batch_button)
         ttk.Button(top, text="Stop", command=self.stop_event.set).pack(side="left", padx=4)
 
-        columns = ("k", "q", "settled", "reached", "e_pos", "e_rot", "e_pos_cmd", "e_rot_cmd")
-        titles = ("#", "q commanded (deg)", "settled", "reached", "FK error (mm)", "FK error (deg)",
-                  "positioning (mm)", "positioning (deg)")
-        self.table = ttk.Treeview(tab, columns=columns, show="headings", height=16)
-        for col, title, width in zip(columns, titles, (40, 380, 60, 60, 110, 110, 120, 120)):
-            self.table.heading(col, text=title)
+        self.batch_columns = ("k", "q", "status", "reached", "e1", "e2", "e3", "e4")
+        self.table = ttk.Treeview(tab, columns=self.batch_columns, show="headings", height=16)
+        for col, width in zip(self.batch_columns, (40, 380, 90, 60, 110, 110, 120, 120)):
             self.table.column(col, width=width, anchor="center")
+        self.update_batch_titles()
         self.table.pack(fill="both", expand=True, pady=6)
         self.batch_info = tk.StringVar(value="")
         ttk.Label(tab, textvariable=self.batch_info, font=MONO, justify="left").pack(fill="x")
         return tab
+
+    def update_batch_titles(self):
+        if self.batch_mode.get() == "FK":
+            titles = ("#", "q commanded (deg)", "settled", "reached", "FK error (mm)", "FK error (deg)",
+                      "positioning (mm)", "positioning (deg)")
+        else:
+            titles = ("#", "q IK (deg)", "IK status", "reached", "IK error (mm)", "IK error (deg)",
+                      "positioning (mm)", "positioning (deg)")
+        for col, title in zip(self.batch_columns, titles):
+            self.table.heading(col, text=title)
 
     def start_batch(self):
         try:
@@ -280,7 +296,40 @@ class App(tk.Tk):
             return
         self.table.delete(*self.table.get_children())
         self.batch_info.set(f"Running {n} tests ...")
-        self.run_worker(self.batch_worker, validation.random_q(n, seed, margin, safe=self.safe_var.get()))
+        qs = validation.random_q(n, seed, margin, safe=self.safe_var.get())
+        if self.batch_mode.get() == "FK":
+            self.run_worker(self.batch_worker, qs)
+        else:
+            self.run_worker(self.ik_batch_worker, qs)
+
+    def ik_batch_worker(self, qs):
+        def on_result(k, r):
+            q_text = format_q(r["q_ik"]).replace(" deg", "") if r["q_ik"] is not None else "-"
+            row = (k + 1, q_text, r["status"], "yes" if r["reached"] else "NO",
+                   f"{r['e_ik_pos_mm']:.2e}", f"{r['e_ik_rot_deg']:.2e}", f"{r['e_pos_mm']:.2f}", f"{r['e_rot_deg']:.3f}")
+            self.post(self.table.insert, "", "end", values=row)
+            self.post(self.batch_info.set, f"Test {k + 1} of {len(qs)} done ...")
+        try:
+            results = validation.run_batch(self.arm, qs, on_result, self.stop_event, validate=validation.validate_ik)
+        except (TimeoutError, ValueError) as e:
+            self.post(self.batch_info.set, str(e))
+            return
+        if not results:
+            self.post(self.batch_info.set, "Stopped before the first test.")
+            return
+        s = validation.summary_ik(results)
+        path = os.path.join(RESULTS_DIR, time.strftime("ik_batch_%Y%m%d_%H%M%S.csv"))
+        validation.save_csv_ik(results, path)
+        self.post(self.batch_info.set,
+                  f"{s['n']} desired poses ({s['n_solved']} solved by the IK, {s['n_settled']} settled, "
+                  f"{s['n_reached']} reached q IK)\n"
+                  f"IK error, FK(q IK) vs desired pose:\n"
+                  f"  position mean {s['e_ik_pos_mm_mean']:.2e} mm, max {s['e_ik_pos_mm_max']:.2e} mm;"
+                  f" orientation mean {s['e_ik_rot_deg_mean']:.2e} deg, max {s['e_ik_rot_deg_max']:.2e} deg\n"
+                  f"Positioning error, simulator vs desired pose:\n"
+                  f"  position mean {s['e_pos_mm_mean']:.2f} mm, max {s['e_pos_mm_max']:.2f} mm;"
+                  f" orientation mean {s['e_rot_deg_mean']:.3f} deg, max {s['e_rot_deg_max']:.3f} deg\n"
+                  f"saved: {os.path.relpath(path, ROOT)}")
 
     def batch_worker(self, qs):
         def on_result(k, r):
@@ -486,6 +535,10 @@ class App(tk.Tk):
             button.pack(side="left", padx=4)
             self.action_buttons.append(button)
         ttk.Button(row, text="Stop", command=self.stop_event.set).pack(side="left")
+        # Disabled while the arm moves, so that it does not stop the trail of the current path
+        button = ttk.Button(row, text="Clear trail", command=self.arm.clear_trail)
+        button.pack(side="left", padx=4)
+        self.action_buttons.append(button)
         self.path_text = tk.Text(tab, width=90, height=8, font=MONO)
         self.path_text.pack(fill="both", expand=True)
         return tab
