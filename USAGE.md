@@ -4,15 +4,22 @@ How to start the simulator, open the GUI and test each part of the work (FK, IK,
 All positions in mm and angles in deg, as typed in the GUI. The tests of the report are listed in
 `sim_test_cases.md`.
 
-## 1. Requirements (already installed on this PC)
+## 1. Requirements
 
 | What | Where / how |
 |---|---|
-| Isaac Sim 6.2 | `~/isaacsim-6.2` (5.1 crashes at start-up on this GPU) |
+| Isaac Sim 6.2 | expected in `~/isaacsim-6.2`; if it is in another folder, see Section 2 |
 | ROS 2 Jazzy | `/opt/ros/jazzy` |
 | Reset of the scene | `sudo apt install ros-jazzy-simulation-interfaces` (service `/reset_simulation`) |
 | Python | system `python3` with NumPy and Tkinter |
-| Scene assets | `simulator/assets/` (arm model, tube, room textures; ~122 MB, **not in git**: keep a copy of this folder) |
+| Scene assets | `simulator/assets/` (arm model, tube, room; ~122 MB, **not in git**): download, see below |
+
+**Scene assets.** Download `Simulator_assets/assets.zip` from the
+[Drive folder](https://drive.google.com/drive/folders/1-fNwYp4j4IxNrovx3ihDgkiDbNgD2R8s) given in the report and
+extract it into the folder `simulator`, so that the files are in `simulator/assets/bravo7`,
+`simulator/assets/environments` and `simulator/assets/objects`. Without them the scenes open without the arm.
+
+All the commands below are run from the main folder of the project, the one that contains this file.
 
 The course simulator uses its own ROS 2 domain, **42**, and its own topics (`/course/bravo7/...`), so it does not
 talk to any other Bravo 7 set-up. Still, run **one Isaac Sim at a time** (GPU memory). Check that no other one
@@ -32,11 +39,17 @@ Two scenes, both in `simulator/`:
 | `./run_sim.sh pick` | `course_scene.usda`: arm, table and the tube on the table | Pick |
 
 ```bash
-cd ~/Desktop/Uni/Douturamento/Manip_robot/Trabalho2_Bravo7_FK_IK/simulator
+cd simulator
 ```
 
 ```bash
 ./run_sim.sh free
+```
+
+If Isaac Sim is not in `~/isaacsim-6.2`, give its folder in `ISAACSIM_PATH`:
+
+```bash
+ISAACSIM_PATH=/path/to/isaac-sim ./run_sim.sh free
 ```
 
 The script opens the scene and presses Play by itself (`open_and_play.py`). It takes 1–3 min to load. It is ready
@@ -50,10 +63,10 @@ script again with the other scene.
 
 ## 3. Open the GUI
 
-In another terminal:
+In another terminal, from the main folder of the project:
 
 ```bash
-cd ~/Desktop/Uni/Douturamento/Manip_robot/Trabalho2_Bravo7_FK_IK && source /opt/ros/jazzy/setup.bash && python3 scripts/bravo7_gui.py
+source /opt/ros/jazzy/setup.bash && python3 scripts/bravo7_gui.py
 ```
 
 The bar at the bottom shows, live, whether the simulator answers, the measured q and the TCP pose. Without the
