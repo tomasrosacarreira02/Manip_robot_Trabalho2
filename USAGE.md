@@ -156,15 +156,7 @@ between tests to put the tube back on the table.
 | No red trail | simulator started with an old `open_and_play.py` | restart the simulator; its log must say "trail of the TCP ready" |
 | Warnings "[PoseTree] ... link21/tcp" in Isaac Sim | harmless | ignore |
 
-## 6. Report
-
-```bash
-cd ~/Desktop/Uni/Douturamento/Manip_robot/Trabalho2_Bravo7_FK_IK/Relatorio && pdflatex main.tex && pdflatex main.tex
-```
-
-Compile twice: the first pass only collects the section and equation numbers (otherwise "??" in the PDF).
-
-## 7. Files
+## 6. Files
 
 | File | What it is |
 |---|---|

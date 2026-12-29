@@ -16,9 +16,6 @@ Trabalho2_Bravo7_FK_IK/
 ├── scripts/               GUI (bravo7_gui.py) and offline debug checks
 ├── simulator/             Isaac Sim scenes and start scripts (assets/ not in git)
 ├── results/               CSV files written by the GUI
-├── Relatorio/
-│   ├── main.tex           report (LaTeX)
-│   └── figures/
 └── _rascunho/             early draft code, kept for reference only (not part of the work, not in git)
 ```
 

@@ -5,17 +5,8 @@ __pycache__/
 # --- Simulator assets (~122 MB): Bravo 7 model, tube and room textures. Not distributed with the code, see USAGE.md
 simulator/assets/
 
-# --- LaTeX build outputs (compile main.tex to get the PDF)
-Relatorio/*.pdf
-Relatorio/*.aux
-Relatorio/*.log
-Relatorio/*.out
-Relatorio/*.fls
-Relatorio/*.fdb_latexmk
-Relatorio/*.synctex.gz
-Relatorio/*.toc
-Relatorio/*.bbl
-Relatorio/*.blg
+# --- Report, delivered as a PDF
+Relatorio/
 
 # --- Early draft code, not part of the work
 _rascunho/
@@ -24,4 +15,3 @@ _rascunho/
 .vscode/
 .idea/
 .DS_Store
-Relatorio/*.synctex(busy)
