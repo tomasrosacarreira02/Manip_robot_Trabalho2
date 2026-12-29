@@ -2,7 +2,7 @@
 
 The tests of the report, to repeat them in the course simulator with `scripts/bravo7_gui.py` (how to start the
 simulator and the GUI: `USAGE.md`). All positions in mm, angles in deg. The GUI saves the results in `results/`.
-The demonstration videos and the logs of each test are in the Drive folder given in the report.
+The demonstration videos of the tests are in the Drive folder given in the report.
 
 **Initial pose** (start of every test unless said otherwise): tab FK, q = (232, 41, 127, 152, 114, 263) ->
 "Send to simulator". TCP ~ P_0 = (589.0, -241.2, 346.0), all joints at least 40 deg from their limits.
