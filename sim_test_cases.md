@@ -48,7 +48,7 @@ Radius 80 mm. P_i must be in the plane of the circle, (P_i - C) . n = 0 (toleran
 | C6 | 5 | idem | 50.1 / 7.29 | 1.92 |
 | C7 | 3 | idem | 50.1 / 9.40 | 1.45 |
 
-## Pick-and-place (Section 6.2, pick scene)
+## Pick (Section 6.2, pick scene)
 
 `simulator/run_sim.sh pick`. "Reset the scene" before each test. Tab Pick, "Tube of the scene" checked:
 P_g = (449, 1, -229), a = (0, 0.087, -0.996) (tilted 5 deg), t = (1, 0, 0), d_a = 100 mm (type it, default 50).

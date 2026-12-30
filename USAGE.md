@@ -1,6 +1,6 @@
 # Usage — Bravo 7 course simulator and GUI
 
-How to start the simulator, open the GUI and test each part of the work (FK, IK, paths, pick-and-place).
+How to start the simulator, open the GUI and test each part of the work (FK, IK, paths, pick).
 All positions in mm and angles in deg, as typed in the GUI. The tests of the report are listed in
 `sim_test_cases.md`.
 
@@ -132,7 +132,7 @@ Rules for the arcs:
 Each line or arc saves `results/line_*.csv` or `results/arc_*.csv`: time, TCP position, deviation from the path
 and measured q. The text box shows the end, duration, maximum and RMS deviation and final error.
 
-### Pick — pick-and-place of the tube (pick scene)
+### Pick — pick of the tube (pick scene)
 The tube (diameter 40 mm, length 377 mm, 0.5 kg) lies on the table along x. The task starts **from the current pose
 of the arm**: open the gripper -> joint-space motion to the pre-grasp (5 cm above the tube) -> straight-line approach
 -> close -> straight-line retreat -> joint-space motion to the final pose. The tube is carried, not released.
@@ -176,7 +176,7 @@ between tests to put the tube back on the table.
 | `bravo7/dh_params.py` | DH table, joint limits, names of the joints in the simulator |
 | `bravo7/fk.py`, `jacobian.py`, `ik.py` | forward kinematics, geometric Jacobian, inverse kinematics |
 | `bravo7/trajectory.py` | straight line, circular arc, joint-space motion |
-| `bravo7/pick_place.py` | pick-and-place of the tube |
+| `bravo7/pick_place.py` | pick of the tube |
 | `bravo7/ros_io.py` | ROS 2 link to the simulator (q, TCP, gripper, reset, trail) |
 | `bravo7/validation.py` | random configurations for the Batch tab |
 | `scripts/bravo7_gui.py` | the GUI |

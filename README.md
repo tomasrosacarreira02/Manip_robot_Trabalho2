@@ -12,7 +12,7 @@ Trabalho2_Bravo7_FK_IK/
 ├── USAGE.md               how to run the simulator and the GUI, suggested tests
 ├── sim_test_cases.md      tests of the report and their results
 ├── urdf/bravo7_arm.urdf   arm URDF (joint origins, axes and limits)
-├── bravo7/                course code: DH, FK, Jacobian, IK, trajectories, pick-and-place, ROS 2 link
+├── bravo7/                course code: DH, FK, Jacobian, IK, trajectories, pick task, ROS 2 link
 ├── scripts/               GUI (bravo7_gui.py) and offline debug checks
 ├── simulator/             Isaac Sim scenes and start scripts (assets/ not in git)
 ├── results/               CSV files written by the GUI
@@ -29,16 +29,16 @@ Trabalho2_Bravo7_FK_IK/
 
 ## Plan
 
-| Step | Topic | Code | Report | Status |
-|------|-------|------|--------|--------|
-| 1 | Forward kinematics (classic DH, numeric) | `bravo7/fk.py` | Sec. 2 | done; validated in Isaac Sim (Sec. 2.3) |
-| 2 | Geometric Jacobian | `bravo7/jacobian.py` | Sec. 3 | done (smallest singular value used by the IK and the paths) |
-| 3 | Approximate closed-form IK (ideal arm, wrist-centre correction) | `bravo7/ik.py` | Sec. 4.1, 4.2 | done |
-| 4 | Numerical IK refinement (damped least squares, seeded by step 3) | `bravo7/ik.py` | Sec. 4.3 | done; validated in Isaac Sim (Sec. 4.4) |
-| 5 | Joint limits and singular / unreachable poses | `bravo7/ik.py` | Sec. 4.2 | done |
-| 6 | Straight-line and circular-arc trajectories | `bravo7/trajectory.py` | Sec. 5 | done; validated in Isaac Sim (Sec. 5.1.5, 5.2.5) |
-| 7 | Pick-and-place of a tube in Isaac Sim | `bravo7/pick_place.py` | Sec. 6 | done; validated in Isaac Sim (Sec. 6.2) |
-| 8 | GUI and ROS 2 link to the simulator | `scripts/bravo7_gui.py`, `bravo7/ros_io.py` | - | done (see `USAGE.md`) |
+| Step | Topic | Code | Report |
+|------|-------|------|--------|
+| 1 | Forward kinematics (classic DH, numeric) | `bravo7/fk.py` | Sec. 2 |
+| 2 | Geometric Jacobian | `bravo7/jacobian.py` | Sec. 3 |
+| 3 | Approximate closed-form IK (ideal arm, wrist-centre correction) | `bravo7/ik.py` | Sec. 4.1, 4.2 |
+| 4 | Numerical IK refinement (damped least squares, seeded by step 3) | `bravo7/ik.py` | Sec. 4.3 |
+| 5 | Joint limits and singular / unreachable poses | `bravo7/ik.py` | Sec. 4.2 |
+| 6 | Straight-line and circular-arc trajectories | `bravo7/trajectory.py` | Sec. 5 |
+| 7 | Pick of a tube in Isaac Sim | `bravo7/pick_place.py` | Sec. 6 |
+| 8 | GUI and ROS 2 link to the simulator | `scripts/bravo7_gui.py`, `bravo7/ros_io.py` | - |
 
 ## Requirements
 
